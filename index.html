@@ -95,7 +95,12 @@
 .quick-tabs{max-width:1160px;margin:18px auto 0;padding:0 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .quick-tab{min-height:62px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 12px;border:1px solid #e8ddcc;border-radius:14px;background:#fffdf8;color:#263b2b;box-shadow:0 6px 18px #382b1b0b;font-size:12px;transition:transform .2s,box-shadow .2s}
 .quick-tab span{font-size:20px}.quick-tab b{font-weight:800}.quick-tab:hover{transform:translateY(-2px);box-shadow:0 10px 22px #382b1b16}
-.tab-gallery{border-bottom:3px solid #d98b39}.tab-reviews{border-bottom:3px solid #d6a83e}.tab-coupons{border-bottom:3px solid #b66c52}.tab-about{border-bottom:3px solid #6b8a62}
+.tab-gallery{border:1px solid #d98b39;border-bottom:3px solid #d98b39;box-shadow:0 0 0 1px #d98b3930,0 0 15px #d98b3950,0 7px 18px #382b1b0b}
+.tab-reviews{border:1px solid #d6a83e;border-bottom:3px solid #d6a83e;box-shadow:0 0 0 1px #d6a83e30,0 0 15px #d6a83e55,0 7px 18px #382b1b0b}
+.tab-coupons{border:1px solid #b66c52;border-bottom:3px solid #b66c52;box-shadow:0 0 0 1px #b66c5230,0 0 15px #b66c5250,0 7px 18px #382b1b0b}
+.tab-about{border:1px solid #6b8a62;border-bottom:3px solid #6b8a62;box-shadow:0 0 0 1px #6b8a6230,0 0 15px #6b8a6255,0 7px 18px #382b1b0b}
+.quick-tab:hover{filter:saturate(1.12);transform:translateY(-3px)}
+.quick-tab:focus-visible{outline:3px solid #263b2b;outline-offset:3px}
 @media(max-width:600px){.quick-tabs{padding:0 14px;gap:8px;margin-top:13px}.quick-tab{min-height:58px;flex-direction:column;gap:4px;padding:8px 4px;text-align:center;border-radius:11px;font-size:10px}.quick-tab span{font-size:18px}}
 </style>
 </head>
