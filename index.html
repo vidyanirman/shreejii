@@ -218,8 +218,35 @@ document.addEventListener("error",function(event){
     "Roti & Raita":"https://images.unsplash.com/photo-1628294895950-9805252327bc?auto=format&fit=crop&w=600&q=80",
     "Special":"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80"
   };
+  /* Dish-specific photos keep each moving card visually matched to its name. */
+  const dishPhotos={
+    "Tea":"https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=85",
+    "Shree Je Special Tea":"https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=600&q=85",
+    "Hot Coffee":"https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=85",
+    "Cold Coffee":"https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=85",
+    "Aloo Paratha":"https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=85",
+    "Paneer Paratha":"https://cdn.shopify.com/s/files/1/0971/4751/9057/files/SEOon_paneer_paratha.png?v=1773425794",
+    "Chole Bhature":"https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=600&q=85",
+    "Chole":"https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=600&q=85",
+    "Bhatura":"https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=600&q=85",
+    "Plain Curd":"https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=600&q=85",
+    "Sweet Curd":"https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=600&q=85",
+    "Lassi":"https://phoranmasala.com/cdn/shop/articles/lassi-recipe-punjabs-refreshing-yogurt-drink.png?v=1769268127&width=700",
+    "Veg Pakoda":"https://sukhis.com/app/uploads/2013/03/image7-1536x1026.jpg",
+    "Paneer Pakoda":"https://sukhis.com/app/uploads/2013/03/image7-1536x1026.jpg",
+    "Mix Pakoda":"https://sukhis.com/app/uploads/2013/03/image7-1536x1026.jpg",
+    "Onion Pakoda":"https://sukhis.com/app/uploads/2013/03/image7-1536x1026.jpg",
+    "Veg Sandwich":"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=600&q=85",
+    "Paneer Sandwich":"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=600&q=85",
+    "Veg Momo (8 pcs)":"https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=600&q=85",
+    "Veg Burger":"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=85",
+    "Paneer Burger":"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=85",
+    "Paneer Cheese Burger":"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=85",
+    "Shree Ji Special Pizza":"https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=85",
+    "Veg Pizza":"https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=85"
+  };
   const picks=menuData.flatMap(group=>group[1].map(dish=>({category:group[0],name:dish[0],price:dish[1]}))).slice(0,24);
-  const makeCard=item=>'<a class="smart-menu-card" href="#menu" aria-label="View '+item.name+' in full menu"><img loading="lazy" src="'+categoryPhotos[item.category]+'" alt="'+item.name+'"><div class="smart-menu-card-copy"><small>'+item.category+'</small><strong>'+item.name+'</strong><span>'+(typeof item.price==="number"?"₹"+item.price:"₹"+item.price)+'</span></div></a>';
+  const makeCard=item=>'<a class="smart-menu-card" href="#menu" aria-label="View '+item.name+' in full menu"><img loading="lazy" src="'+(dishPhotos[item.name]||categoryPhotos[item.category])+'" alt="'+item.name+'"><div class="smart-menu-card-copy"><small>'+item.category+'</small><strong>'+item.name+'</strong><span>'+(typeof item.price==="number"?"₹"+item.price:"₹"+item.price)+'</span></div></a>';
   const cards=picks.map(makeCard).join("");
   track.innerHTML=cards+cards;
 })();
