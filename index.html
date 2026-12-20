@@ -91,6 +91,13 @@
 }
 </style>
 
+<style>
+.quick-tabs{max-width:1160px;margin:18px auto 0;padding:0 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.quick-tab{min-height:62px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 12px;border:1px solid #e8ddcc;border-radius:14px;background:#fffdf8;color:#263b2b;box-shadow:0 6px 18px #382b1b0b;font-size:12px;transition:transform .2s,box-shadow .2s}
+.quick-tab span{font-size:20px}.quick-tab b{font-weight:800}.quick-tab:hover{transform:translateY(-2px);box-shadow:0 10px 22px #382b1b16}
+.tab-gallery{border-bottom:3px solid #d98b39}.tab-reviews{border-bottom:3px solid #d6a83e}.tab-coupons{border-bottom:3px solid #b66c52}.tab-about{border-bottom:3px solid #6b8a62}
+@media(max-width:600px){.quick-tabs{padding:0 14px;gap:8px;margin-top:13px}.quick-tab{min-height:58px;flex-direction:column;gap:4px;padding:8px 4px;text-align:center;border-radius:11px;font-size:10px}.quick-tab span{font-size:18px}}
+</style>
 </head>
 <body>
 <div class="topline"></div>
@@ -98,6 +105,12 @@
 <a class="brand" href="#home"><span class="brandmark"><img src="logo.png" alt="Shreeji Food Corner logo"></span><span>SHREEJI FOOD CORNER<small>Good food · Good mood</small></span></a>
 <div class="navlinks"><a href="#about">About</a><a href="#menu">Our Menu</a><a href="#food-gallery">Food Gallery</a><a href="#visit">Find Us</a><a class="nav-cta" href="#visit">Visit Us ↗</a></div>
 </nav></header>
+<div class="quick-tabs" aria-label="Explore Shreeji">
+  <a class="quick-tab tab-gallery" href="food-gallery.html"><span>🍽️</span><b>Food Gallery</b></a>
+  <a class="quick-tab tab-reviews" href="reviews.html"><span>⭐</span><b>Ratings &amp; Reviews</b></a>
+  <a class="quick-tab tab-coupons" href="coupons.html"><span>🎟️</span><b>Coupon Code</b></a>
+  <a class="quick-tab tab-about" href="about.html"><span>✦</span><b>About Us</b></a>
+</div>
 <main>
 <section class="hero" id="home"><div class="hero-inner">
 <div class="hero-brand-title"><span class="hero-brand-icon">✦</span><span>SHREEJI FOOD CORNER <em>&amp; RESTAURANT</em><small class="hero-owner-line">Owner Aditya Singh</small></span></div>
