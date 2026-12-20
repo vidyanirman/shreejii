@@ -242,7 +242,19 @@ document.getElementById("sendWhatsApp").addEventListener("click",()=>{
  const paymentStatus=payment==="UPI QR"?"PENDING VERIFICATION":"PENDING - COLLECT ON DELIVERY";
  const deliveryStatus="NEW ORDER - ACCEPTANCE PENDING";
  const msg="NAMASTE SHREEJI FOOD CORNER!\nORDER ID: "+orderId+"\nOrder status: "+deliveryStatus+"\nName: "+name+"\nMobile: "+phone+"\nOrder type: "+type+(type==="Home delivery"?"\nAddress: "+address:"")+"\n\nORDER ITEMS\n"+lines.join("\n")+"\n\nEstimated total: ₹"+total+(unknown?" + items to confirm":"")+"\nPayment method: "+payment+"\nPayment status: "+paymentStatus+(payment==="UPI QR"?"\nUPI ID: 7618071130@axl\nCustomer UTR: "+utr:"\nCollect cash at delivery / pickup.")+"\n\nDELIVERY WORKFLOW: New Order → Accepted → Preparing → Out for Delivery → Delivered.\nPlease confirm the order and final bill.";
- window.open("https://wa.me/917618071130?text="+encodeURIComponent(msg),"_blank");
+ const whatsappUrl="https://wa.me/917618071130?text="+encodeURIComponent(msg);
+ const sendButton=document.getElementById("sendWhatsApp");
+ sendButton.textContent="Opening WhatsApp…";
+ sendButton.disabled=true;
+ // Same-tab navigation avoids Android/in-app-browser popup blockers that can stop window.open().
+ try{
+   window.location.assign(whatsappUrl);
+ }catch(error){
+   sendButton.disabled=false;
+   sendButton.textContent="Send order on WhatsApp ↗";
+   alert("WhatsApp could not be opened. Please call or WhatsApp 7618071130.");
+   console.error("WhatsApp order redirect failed:",error);
+ }
 });
 document.querySelector(".dish-showcase-grid").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;const key=decodeURIComponent(b.dataset.add);for(const g of menuData)for(const x of g[1])if(g[0]+"|"+x[0]===key){if(!cart[key])cart[key]={name:x[0],price:x[1],qty:0};cart[key].qty++;renderCart();b.textContent="✓ Added";setTimeout(()=>{b.textContent="+ Add to cart"},900);return}});renderMenu();renderCart();document.getElementById("addressField").style.display="none";updateAddressSummary();</script>
 <a id="floating-full-menu" href="menu.html" aria-label="Open complete restaurant menu"><span class="menu-symbol" aria-hidden="true">🍴</span></a>
