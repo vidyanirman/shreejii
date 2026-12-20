@@ -246,9 +246,11 @@ document.addEventListener("error",function(event){
     "Veg Pizza":"https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=85"
   };
   const picks=menuData.flatMap(group=>group[1].map(dish=>({category:group[0],name:dish[0],price:dish[1]}))).slice(0,24);
-  const makeCard=item=>'<a class="smart-menu-card" href="#menu" aria-label="View '+item.name+' in full menu"><img loading="lazy" src="'+(dishPhotos[item.name]||categoryPhotos[item.category])+'" alt="'+item.name+'"><div class="smart-menu-card-copy"><small>'+item.category+'</small><strong>'+item.name+'</strong><span>'+(typeof item.price==="number"?"₹"+item.price:"₹"+item.price)+'</span></div></a>';
+  const makeCard=item=>'<a class="smart-menu-card" href="#menu" aria-label="View '+item.name+' in full menu"><img loading="eager" decoding="async" fetchpriority="low" src="'+(dishPhotos[item.name]||categoryPhotos[item.category])+'" alt="'+item.name+'"><div class="smart-menu-card-copy"><small>'+item.category+'</small><strong>'+item.name+'</strong><span>'+(typeof item.price==="number"?"₹"+item.price:"₹"+item.price)+'</span></div></a>';
   const cards=picks.map(makeCard).join("");
   track.innerHTML=cards+cards;
+  /* Decode moving-menu images immediately so transformed cards do not wait for a later repaint. */
+  track.querySelectorAll("img").forEach(img=>{if(img.decode)img.decode().catch(()=>{});});
 })();
 </script>
 </body></html>
