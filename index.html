@@ -167,4 +167,18 @@ document.getElementById("useCurrentLocation").addEventListener("click",()=>{cons
 document.getElementById("sendWhatsApp").addEventListener("click",()=>{const keys=Object.keys(cart).filter(k=>cart[k].qty>0),name=document.getElementById("customerName").value.trim(),phone=document.getElementById("customerPhone").value.trim(),type=document.getElementById("orderType").value,address=document.getElementById("customerAddress").value.trim();if(!keys.length)return;if(!name){alert("Please enter your name.");return}if(!/^[0-9]{10}$/.test(phone)){alert("Please enter a valid 10-digit mobile number.");return}if(type==="Home delivery"&&!address){alert("Please enter your delivery address.");return}let total=0,unknown=false;const lines=keys.map(k=>{const x=cart[k];if(typeof x.price==="number"){total+=x.price*x.qty;return x.name+" x "+x.qty+" = ₹"+(x.price*x.qty)}unknown=true;return x.name+" x "+x.qty+" = price to be confirmed"});const msg="Namaste Shreeji Food Corner!\nName: "+name+"\nMobile: "+phone+"\nOrder type: "+type+(type==="Home delivery"?"\nAddress: "+address:"")+"\n\nORDER ITEMS\n"+lines.join("\n")+"\n\nEstimated total: ₹"+total+(unknown?" + items to confirm":"")+"\nPlease confirm availability and final bill.";window.open("https://wa.me/917618071130?text="+encodeURIComponent(msg),"_blank")});
 document.querySelector(".dish-showcase-grid").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;const key=decodeURIComponent(b.dataset.add);for(const g of menuData)for(const x of g[1])if(g[0]+"|"+x[0]===key){if(!cart[key])cart[key]={name:x[0],price:x[1],qty:0};cart[key].qty++;renderCart();b.textContent="✓ Added";setTimeout(()=>{b.textContent="+ Add to cart"},900);return}});renderMenu();renderCart();document.getElementById("addressField").style.display="none";updateAddressSummary();</script>
 <a id="floating-full-menu" href="menu.html" aria-label="Open complete restaurant menu"><span class="menu-symbol" aria-hidden="true">🍴</span></a>
+<script>
+/* Keep food photos visible if an external image host fails. */
+document.addEventListener("error",function(event){
+  const img=event.target;
+  if(!img || img.tagName!=="IMG") return;
+  if(!img.dataset.foodFallbackTried){
+    img.dataset.foodFallbackTried="1";
+    img.src="https://images.pexels.com/photos/941869/pexels-photo-941869.jpeg?auto=compress&cs=tinysrgb&w=1000";
+  }else if(!img.dataset.foodFallbackLast){
+    img.dataset.foodFallbackLast="1";
+    img.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500'%3E%3Crect width='800' height='500' fill='%23f4ead9'/%3E%3Ctext x='50%25' y='48%25' text-anchor='middle' font-size='110'%3E%F0%9F%8D%BD%EF%B8%8F%3C/text%3E%3Ctext x='50%25' y='68%25' text-anchor='middle' font-family='Arial' font-size='30' fill='%23263b2b'%3EShreeji Food Corner%3C/text%3E%3C/svg%3E";
+  }
+},true);
+</script>
 </body></html>
