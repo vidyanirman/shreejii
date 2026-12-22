@@ -1,4 +1,5 @@
 import { auth, db } from "./firebase.js";
+import { INITIAL_MENU } from "./menu-data.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -10,7 +11,7 @@ let ordersCache = [];
 const loginView = $("loginView"), appView = $("appView");
 function message(text, error=false){ $("globalMessage").textContent=text; $("globalMessage").style.color=error?"#b8473b":"#32623a"; }
 function safe(value){ return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function money(value){ return "₹"+Number(value||0).toLocaleString("en-IN"); }
+function money(value){ const n=Number(value); return "₹"+(Number.isFinite(n)?n.toLocaleString("en-IN"):String(value||"—")); }
 function statusClass(s){ return String(s||"pending").toLowerCase().replace(/[^a-z]/g,""); }
 function dateText(v){ if(!v)return "—"; const d=v.toDate?v.toDate():new Date(v); return Number.isNaN(d.getTime())?"—":d.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}); }
 
@@ -70,8 +71,9 @@ $("cancelProduct").addEventListener("click",()=>{$("productForm").classList.add(
 function resetProductForm(){$("productForm").reset();$("productId").value="";$("productFormTitle").textContent="Add product";}
 $("productForm").addEventListener("submit",async e=>{
   e.preventDefault();const id=$("productId").value;
-  const data={name:$("productName").value.trim(),price:Number($("productPrice").value),category:$("productCategory").value.trim(),image:$("productImage").value.trim(),updatedAt:serverTimestamp()};
-  if(!data.name||!data.category||!Number.isFinite(data.price)||data.price<0)return message("Please enter valid product details.",true);
+  const rawPrice=$("productPrice").value.trim();const numericPrice=Number(rawPrice);
+  const data={name:$("productName").value.trim(),price:rawPrice!==""&&Number.isFinite(numericPrice)?numericPrice:rawPrice,category:$("productCategory").value.trim(),image:$("productImage").value.trim(),active:$("productActive").checked,updatedAt:serverTimestamp()};
+  if(!data.name||!data.category||!rawPrice||(typeof data.price==="number"&&data.price<0))return message("Please enter valid product details.",true);
   try{if(id)await updateDoc(doc(db,"products",id),data);else await addDoc(collection(db,"products"),{...data,active:true,createdAt:serverTimestamp()});$("productForm").classList.add("hidden");resetProductForm();message(id?"Product updated.":"Product added.");await loadProducts();await loadDashboard();}
   catch(err){message("Product save failed: "+err.message,true);}
 });
@@ -80,13 +82,15 @@ async function loadProducts(){
   catch(e){$("productsList").innerHTML='<p class="message">Unable to load products: '+safe(e.message)+'</p>';}
 }
 function renderProducts(){
-  $("productsList").innerHTML=productsCache.length?'<table class="data-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Actions</th></tr></thead><tbody>'+productsCache.map(p=>'<tr><td>'+safe(p.name||p.title||"Unnamed")+'</td><td>'+safe(p.category||"—")+'</td><td>'+money(p.price)+'</td><td><div class="row-actions"><button class="mini-btn" data-edit="'+safe(p.id)+'">Edit</button><button class="mini-btn danger" data-delete="'+safe(p.id)+'">Delete</button></div></td></tr>').join("")+'</tbody></table>':'<p class="muted">No products in Firestore yet. Add your first product here.</p>';
+  $("productsList").innerHTML=productsCache.length?'<table class="data-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Availability</th><th>Actions</th></tr></thead><tbody>'+productsCache.map(p=>'<tr><td>'+safe(p.name||p.title||"Unnamed")+'</td><td>'+safe(p.category||"—")+'</td><td>'+money(p.price)+'</td><td><span class="status '+(p.active===false?'rejected':'delivered')+'">'+(p.active===false?'Unavailable':'Available')+'</span></td><td><div class="row-actions"><button class="mini-btn" data-edit="'+safe(p.id)+'">Edit</button><button class="mini-btn" data-toggle="'+safe(p.id)+'">'+(p.active===false?'Enable':'Disable')+'</button><button class="mini-btn danger" data-delete="'+safe(p.id)+'">Delete</button></div></td></tr>').join("")+'</tbody></table>':'<p class="muted">No products in Firestore yet. Add your first product here.</p>';
   $("productsList").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
   $("productsList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeProduct(b.dataset.delete)));
+  $("productsList").querySelectorAll("[data-toggle]").forEach(b=>b.addEventListener("click",()=>toggleProduct(b.dataset.toggle)));
 }
+async function toggleProduct(id){const p=productsCache.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});message(p.active===false?"Product is available again.":"Product marked unavailable.");await loadProducts();}catch(e){message("Availability update failed: "+e.message,true);}}
 function editProduct(id){
   const p=productsCache.find(x=>x.id===id);if(!p)return;
-  $("productId").value=id;$("productName").value=p.name||p.title||"";$("productPrice").value=p.price??"";$("productCategory").value=p.category||"";$("productImage").value=p.image||"";
+  $("productId").value=id;$("productName").value=p.name||p.title||"";$("productPrice").value=p.price??"";$("productCategory").value=p.category||"";$("productImage").value=p.image||"";$("productActive").checked=p.active!==false;
   $("productFormTitle").textContent="Edit product";$("productForm").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
 }
 async function removeProduct(id){
@@ -94,3 +98,16 @@ async function removeProduct(id){
   try{await deleteDoc(doc(db,"products",id));message("Product deleted.");await loadProducts();await loadDashboard();}
   catch(e){message("Delete failed: "+e.message,true);}
 }
+$("seedMenuBtn").addEventListener("click",async()=>{
+  const btn=$("seedMenuBtn");btn.disabled=true;btn.textContent="Importing…";
+  try{
+    const snap=await getDocs(collection(db,"products"));
+    const existing=new Set(snap.docs.map(d=>String(d.data().category||"").toLowerCase()+"|"+String(d.data().name||"").toLowerCase()));
+    const missing=INITIAL_MENU.flatMap(([category,items])=>items.filter(([name])=>!existing.has(category.toLowerCase()+"|"+name.toLowerCase())).map(([name,price])=>({name,price,category,image:"",active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()})));
+    if(!missing.length){message("All existing menu dishes are already imported.");return;}
+    if(!confirm(missing.length+" missing dishes will be imported. Existing edited prices will remain unchanged. Continue?"))return;
+    for(const item of missing)await addDoc(collection(db,"products"),item);
+    message(missing.length+" dishes imported successfully.");await loadProducts();await loadDashboard();
+  }catch(e){message("Import failed: "+e.message,true);}
+  finally{btn.disabled=false;btn.textContent="Import existing 95 dishes";}
+});
