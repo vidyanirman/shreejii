@@ -27,16 +27,13 @@ exports.notifyAdminOnNewOrder = onDocumentCreated(
     try {
       await getMessaging().send({
         token,
-        notification: {
+        data: {
           title: "Shreeji · New Order Received",
-          body
+          body,
+          link: "https://shreejifoodcorner.site/admin.html"
         },
         webpush: {
-          fcmOptions: { link: "https://shreejifoodcorner.site/admin.html" },
-          notification: {
-            icon: "https://shreejifoodcorner.site/logo.png",
-            badge: "https://shreejifoodcorner.site/logo.png"
-          }
+          headers: { TTL: "3600" }
         }
       });
     } catch (error) {
