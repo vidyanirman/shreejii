@@ -135,6 +135,32 @@
 <link rel="icon" type="image/png" sizes="any" href="https://shreejifoodcorner.site/logo.png">
 <link rel="shortcut icon" type="image/png" href="https://shreejifoodcorner.site/logo.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://shreejifoodcorner.site/logo.png">
+
+<style>
+/* Mobile header fit + stable three-line menu icon */
+.nav{width:100%;min-width:0}
+.brand{min-width:0;flex:1;gap:9px}
+.brand>span:last-child{min-width:0;display:block;white-space:nowrap}
+.menu-toggle{display:flex;flex:0 0 46px;width:46px;height:46px;min-width:46px;padding:0;flex-shrink:0;position:relative}
+.menu-toggle span{display:block;flex:0 0 2px;width:21px;height:2px;min-height:2px;margin:0}
+@media(max-width:600px){
+  .nav{padding:10px 12px;gap:10px}
+  .brand{gap:8px;font-size:clamp(11px,3.1vw,14px);letter-spacing:-.35px}
+  .brandmark{width:38px;height:38px;flex:0 0 38px;border-radius:11px}
+  .brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+  .brand small{font-size:8px;letter-spacing:1.2px;white-space:nowrap}
+  .menu-toggle{width:42px;height:42px;min-width:42px;flex-basis:42px;border-radius:11px;gap:5px}
+  .menu-toggle span{width:20px;flex-basis:2px;height:2px}
+  .menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
+  .menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
+}
+@media(max-width:360px){
+  .nav{padding-inline:9px;gap:7px}
+  .brand{font-size:11px;gap:7px}
+  .brand small{font-size:7px;letter-spacing:1px}
+}
+</style>
+
 </head>
 <body>
 <div class="topline"></div>
