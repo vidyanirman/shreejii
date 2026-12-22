@@ -237,7 +237,7 @@ function updatePaymentPanel(){
  document.getElementById("upiQrImage").src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data="+encodeURIComponent(upiUri);
 }
 document.querySelectorAll('input[name="paymentMethod"]').forEach(el=>el.addEventListener("change",updatePaymentPanel));
-document.getElementById("sendWhatsApp").addEventListener("click",()=>{
+document.getElementById("sendWhatsApp").addEventListener("click",async()=>{
  const keys=Object.keys(cart).filter(k=>cart[k].qty>0),name=document.getElementById("customerName").value.trim(),phone=document.getElementById("customerPhone").value.trim(),type=document.getElementById("orderType").value,address=document.getElementById("customerAddress").value.trim(),payment=selectedPayment(),utr=document.getElementById("upiUtr").value.trim();
  if(!keys.length)return;
  if(!name){alert("Please enter your name.");return}
@@ -250,8 +250,21 @@ document.getElementById("sendWhatsApp").addEventListener("click",()=>{
  const paymentStatus=payment==="UPI QR"?"PENDING VERIFICATION":"PENDING - COLLECT ON DELIVERY";
  const deliveryStatus="NEW ORDER - ACCEPTANCE PENDING";
  const msg="NAMASTE SHREEJI FOOD CORNER!\nORDER ID: "+orderId+"\nOrder status: "+deliveryStatus+"\nName: "+name+"\nMobile: "+phone+"\nOrder type: "+type+(type==="Home delivery"?"\nAddress: "+address:"")+"\n\nORDER ITEMS\n"+lines.join("\n")+"\n\nEstimated total: ₹"+total+(unknown?" + items to confirm":"")+"\nPayment method: "+payment+"\nPayment status: "+paymentStatus+(payment==="UPI QR"?"\nUPI ID: 7618071130@axl\nCustomer UTR: "+utr:"\nCollect cash at delivery / pickup.")+"\n\nDELIVERY WORKFLOW: New Order → Accepted → Preparing → Out for Delivery → Delivered.\nPlease confirm the order and final bill.";
- const whatsappUrl="https://wa.me/917618071130?text="+encodeURIComponent(msg);
+ const orderPayload={
+   orderId,customerName:name,phone,orderType:type,address:type==="Home delivery"?address:"",
+   items:keys.map(k=>({name:cart[k].name,quantity:cart[k].qty,unitPrice:cart[k].price,lineTotal:typeof cart[k].price==="number"?cart[k].price*cart[k].qty:null})),
+   total,paymentMethod:payment,paymentStatus,status:"pending"
+ };
  const sendButton=document.getElementById("sendWhatsApp");
+ sendButton.textContent="Saving order…";sendButton.disabled=true;
+ try{
+   if(typeof window.saveShreejiOrder!=="function")throw new Error("Order saving service is still loading.");
+   await window.saveShreejiOrder(orderPayload);
+ }catch(saveError){
+   console.error("Firestore order save failed:",saveError);
+   alert("Order could not be saved in Admin Panel ("+(saveError.code||saveError.message)+"). WhatsApp will still open so your order can be sent.");
+ }
+ const whatsappUrl="https://wa.me/917618071130?text="+encodeURIComponent(msg);
  sendButton.textContent="Opening WhatsApp…";
  sendButton.disabled=true;
  // Same-tab navigation avoids Android/in-app-browser popup blockers that can stop window.open().
@@ -344,4 +357,16 @@ document.addEventListener("error",function(event){
 })();
 </script>
 <script type="module">import {db} from "./firebase.js";import {collection,getDocs} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";try{const snap=await getDocs(collection(db,"products"));if(!snap.empty)window.dispatchEvent(new CustomEvent("shreeji-firestore-menu",{detail:snap.docs.map(d=>({id:d.id,...d.data()}))}));}catch(e){console.warn("Using built-in Shreeji menu; Firestore menu unavailable.",e);}</script>
+
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { signInAnonymously } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+window.saveShreejiOrder = async function(order){
+  if(!auth.currentUser) await signInAnonymously(auth);
+  const record={...order,createdAt:serverTimestamp(),source:"website"};
+  const ref=await addDoc(collection(db,"orders"),record);
+  return ref.id;
+};
+</script>
 </body></html>
