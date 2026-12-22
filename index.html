@@ -376,11 +376,9 @@ document.addEventListener("error",function(event){
     "Veg Pizza":"https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=85"
   };
   const picks=menuData.flatMap(group=>group[1].map(dish=>({category:group[0],name:dish[0],price:dish[1]}))).slice(0,24);
-  const makeCard=item=>'<a class="smart-menu-card" href="#menu" aria-label="View '+item.name+' in full menu"><img loading="eager" decoding="async" fetchpriority="low" src="'+(dishPhotos[item.name]||categoryPhotos[item.category])+'" alt="'+item.name+'"><div class="smart-menu-card-copy"><small>'+item.category+'</small><strong>'+item.name+'</strong><span>'+(typeof item.price==="number"?"₹"+item.price:"₹"+item.price)+'</span></div></a>';
+  const makeCard=item=>'<a class="smart-menu-card" href="#menu" aria-label="View '+item.name+' in full menu"><img loading="lazy" decoding="async" fetchpriority="low" src="'+(dishPhotos[item.name]||categoryPhotos[item.category])+'" alt="'+item.name+'"><div class="smart-menu-card-copy"><small>'+item.category+'</small><strong>'+item.name+'</strong><span>'+(typeof item.price==="number"?"₹"+item.price:"₹"+item.price)+'</span></div></a>';
   const cards=picks.map(makeCard).join("");
   track.innerHTML=cards+cards;
-  /* Decode moving-menu images immediately so transformed cards do not wait for a later repaint. */
-  track.querySelectorAll("img").forEach(img=>{if(img.decode)img.decode().catch(()=>{});});
 })();
 </script>
 <script type="module">import {db} from "./firebase.js";import {collection,getDocs} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";try{const snap=await getDocs(collection(db,"products"));if(!snap.empty)window.dispatchEvent(new CustomEvent("shreeji-firestore-menu",{detail:snap.docs.map(d=>({id:d.id,...d.data()}))}));}catch(e){console.warn("Using built-in Shreeji menu; Firestore menu unavailable.",e);}</script>
@@ -407,10 +405,10 @@ window.saveShreejiOrder = async function(order){
 (function(){
 const installButton=document.getElementById("shreeji-install-app");
 let installPrompt=null;
-if("serviceWorker" in navigator && location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(error=>console.warn("Shreeji offline support unavailable:",error)));
+if("serviceWorker" in navigator && location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/",updateViaCache:"none"}).catch(error=>console.warn("Shreeji offline support unavailable:",error)));
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;});
 installButton.addEventListener("click",async()=>{if(!installPrompt){alert("Install option ke liye Chrome menu (⋮) kholen aur Install app ya Add to Home screen chunen.");return;}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;});
-window.addEventListener("appinstalled",()=>{installPrompt=null;installButton.innerHTML='<span aria-hidden="true">✓</span> <b>Installed</b>';});
+window.addEventListener("appinstalled",()=>{installPrompt=null;});
 })();
 </script>
 
