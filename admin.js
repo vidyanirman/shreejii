@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
 import { VAPID_KEY } from "./push-config.js";
@@ -23,21 +23,18 @@ $("loginForm").addEventListener("submit",async e=>{
   catch(err){ $("loginMessage").textContent=err.code==="auth/invalid-credential"?"Email or password is incorrect.":err.message; }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-// Keep the authorized admin signed in across refreshes on this device.
-// The session ends only when the admin explicitly presses Logout.
+// Restore the saved admin session automatically after refresh/reopen.
 loginView.classList.remove("hidden");appView.classList.add("hidden");
-setPersistence(auth,browserLocalPersistence)
-  .then(()=>onAuthStateChanged(auth,async user=>{
-    if(!user){loginView.classList.remove("hidden");appView.classList.add("hidden");return;}
-    if(!ADMIN_UIDS.includes(user.uid)){
-      await signOut(auth);
-      $("loginMessage").textContent="Access denied: this Gmail is not the authorized Shreeji admin account.";
-      return;
-    }
-    loginView.classList.add("hidden");appView.classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";
-    await loadDashboard();
-  }))
-  .catch(err=>{$("loginMessage").textContent="Authentication setup failed: "+err.message;});
+onAuthStateChanged(auth,async user=>{
+  if(!user){loginView.classList.remove("hidden");appView.classList.add("hidden");return;}
+  if(!ADMIN_UIDS.includes(user.uid)){
+    await signOut(auth);
+    $("loginMessage").textContent="Access denied: this Gmail is not the authorized Shreeji admin account.";
+    return;
+  }
+  loginView.classList.add("hidden");appView.classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";
+  await loadDashboard();
+});
 
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.go)));
