@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
 import { VAPID_KEY } from "./push-config.js";
@@ -23,10 +23,10 @@ $("loginForm").addEventListener("submit",async e=>{
   catch(err){ $("loginMessage").textContent=err.code==="auth/invalid-credential"?"Email or password is incorrect.":err.message; }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-// Require a fresh sign-in each time this admin page is opened.
+// Keep the authorized admin signed in across refreshes on this device.
+// The session ends only when the admin explicitly presses Logout.
 loginView.classList.remove("hidden");appView.classList.add("hidden");
-setPersistence(auth,inMemoryPersistence)
-  .then(()=>signOut(auth))
+setPersistence(auth,browserLocalPersistence)
   .then(()=>onAuthStateChanged(auth,async user=>{
     if(!user){loginView.classList.remove("hidden");appView.classList.add("hidden");return;}
     if(!ADMIN_UIDS.includes(user.uid)){
