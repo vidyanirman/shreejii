@@ -1,9 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
-import { VAPID_KEY } from "./push-config.js";
+import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
 const $ = id => document.getElementById(id);
@@ -162,33 +160,60 @@ $("seedMenuBtn").addEventListener("click",async()=>{
 });
 
 
-// Enable push notifications on this admin phone. A VAPID public key is required.
+// Free live alerts: Firestore listener works while this Admin Panel stays open.
+let liveOrdersUnsubscribe = null;
 $("enablePushBtn").addEventListener("click", async () => {
   const btn = $("enablePushBtn");
   btn.disabled = true;
-  btn.textContent = "Setting up…";
   try {
-    if (!VAPID_KEY || VAPID_KEY.includes("PASTE_")) {
-      throw new Error("First add the Web Push certificate public key in push-config.js.");
-    }
-    if (!(await isSupported())) throw new Error("This browser does not support Firebase web notifications.");
+    if (!("Notification" in window)) throw new Error("This browser does not support notifications.");
     const permission = await Notification.requestPermission();
     if (permission !== "granted") throw new Error("Notification permission was not granted.");
-    const registration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
-    const messaging = getMessaging();
-    const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
-    if (!token) throw new Error("Could not register this phone for notifications.");
-    await setDoc(doc(db, "settings", "adminPush"), {
-      token,
-      enabled: true,
-      updatedAt: serverTimestamp(),
-      adminUid: auth.currentUser.uid
-    }, { merge: true });
-    message("Phone alerts enabled. Keep browser notifications allowed for Shreeji.");
-    btn.textContent = "✓ Phone alerts enabled";
+    if (liveOrdersUnsubscribe) liveOrdersUnsubscribe();
+    let firstSnapshot = true;
+    liveOrdersUnsubscribe = onSnapshot(
+      query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(100)),
+      async snapshot => {
+        if (firstSnapshot) {
+          firstSnapshot = false;
+          btn.textContent = "✓ Live alerts active";
+          message("Live order alerts are active while this Admin Panel remains open.");
+          return;
+        }
+        const added = snapshot.docChanges().filter(change => change.type === "added");
+        for (const change of added) {
+          const order = change.doc.data();
+          const orderNumber = order.orderId || change.doc.id.slice(-6).toUpperCase();
+          const total = money(order.total || order.totalAmount);
+          try {
+            const registration = await navigator.serviceWorker.ready;
+            await registration.showNotification("New Shreeji order", {
+              body: "Order #" + orderNumber + " · " + total + ". Open Admin Panel to manage it.",
+              icon: "./logo.png",
+              badge: "./logo.png",
+              tag: "shreeji-order-" + change.doc.id,
+              data: { url: "./admin.html" }
+            });
+          } catch (notifyError) {
+            if (Notification.permission === "granted") {
+              new Notification("New Shreeji order", {
+                body: "Order #" + orderNumber + " · " + total
+              });
+            }
+          }
+        }
+        await loadOrders();
+        await loadDashboard();
+      },
+      err => {
+        message("Live order alerts stopped: " + err.message, true);
+        btn.textContent = "🔔 Enable live alerts";
+        liveOrdersUnsubscribe = null;
+      }
+    );
   } catch (err) {
-    message("Notification setup: " + err.message, true);
-    btn.textContent = "🔔 Enable phone alerts";
+    message("Live alert setup: " + err.message, true);
+    btn.textContent = "🔔 Enable live alerts";
   } finally {
     btn.disabled = false;
   }
