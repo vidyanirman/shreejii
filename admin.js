@@ -1,7 +1,9 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
+import { VAPID_KEY } from "./push-config.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
 const $ = id => document.getElementById(id);
@@ -137,4 +139,37 @@ $("seedMenuBtn").addEventListener("click",async()=>{
       :e.message;
     message("Import failed: "+detail,true);
   }finally{btn.disabled=false;btn.textContent="Import existing 95 dishes";}
+});
+
+
+// Enable push notifications on this admin phone. A VAPID public key is required.
+$("enablePushBtn").addEventListener("click", async () => {
+  const btn = $("enablePushBtn");
+  btn.disabled = true;
+  btn.textContent = "Setting up…";
+  try {
+    if (!VAPID_KEY || VAPID_KEY.includes("PASTE_")) {
+      throw new Error("First add the Web Push certificate public key in push-config.js.");
+    }
+    if (!(await isSupported())) throw new Error("This browser does not support Firebase web notifications.");
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") throw new Error("Notification permission was not granted.");
+    const registration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+    const messaging = getMessaging();
+    const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+    if (!token) throw new Error("Could not register this phone for notifications.");
+    await setDoc(doc(db, "settings", "adminPush"), {
+      token,
+      enabled: true,
+      updatedAt: serverTimestamp(),
+      adminUid: auth.currentUser.uid
+    }, { merge: true });
+    message("Phone alerts enabled. Keep browser notifications allowed for Shreeji.");
+    btn.textContent = "✓ Phone alerts enabled";
+  } catch (err) {
+    message("Notification setup: " + err.message, true);
+    btn.textContent = "🔔 Enable phone alerts";
+  } finally {
+    btn.disabled = false;
+  }
 });
