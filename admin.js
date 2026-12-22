@@ -91,6 +91,7 @@ async function loadOrders(){
   try{
     const snap=await getDocs(query(collection(db,"orders"),orderBy("createdAt","desc"),limit(100)));
     ordersCache=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderOrdersList();
     $("ordersList").innerHTML=ordersCache.length?tableOrders(ordersCache):'<p class="muted">No orders found yet. Customer checkout must write orders to the Firestore orders collection.</p>';
     $("ordersList").querySelectorAll(".status-select").forEach(sel=>{sel.value=String(ordersCache.find(o=>o.id===sel.dataset.order)?.status||"pending").toLowerCase();sel.addEventListener("change",()=>changeStatus(sel.dataset.order,sel.value));});
     $("totalOrders").textContent=ordersCache.length;$("pendingOrders").textContent=ordersCache.filter(x=>["pending","new"].includes(String(x.status||"pending").toLowerCase())).length;
@@ -129,6 +130,7 @@ function editProduct(id){
   $("productFormTitle").textContent="Edit product";$("productForm").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
 }
 async function removeProduct(id){
+  const p=productsCache.find(x=>x.id===id);
   if(!confirm("Delete this product? This cannot be undone."))return;
   try{await deleteDoc(doc(db,"products",id));await logActivity("Product deleted",{productId:id,name:p?.name||""});message("Product deleted.");await loadProducts();await loadDashboard();}
   catch(e){message("Delete failed: "+e.message,true);}
