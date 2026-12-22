@@ -278,12 +278,36 @@ document.getElementById("sendWhatsApp").addEventListener("click",async()=>{
  }
 });
 document.querySelector(".dish-showcase-grid").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;const key=decodeURIComponent(b.dataset.add);for(const g of menuData)for(const x of g[1])if(g[0]+"|"+x[0]===key){if(!cart[key])cart[key]={name:x[0],price:x[1],qty:0};cart[key].qty++;renderCart();b.textContent="✓ Added";b.classList.add("is-added");return}});renderMenu();renderCart();document.getElementById("addressField").style.display="none";updateAddressSummary();
+// Keep the built-in menu order as the stable display order. Firestore document
+// order is not guaranteed, so never use its raw order to arrange dishes.
+const stableMenuOrder=menuData.map(([category,items])=>[category,items.map(item=>[...item])]);
 window.addEventListener("shreeji-firestore-menu",event=>{
-  const products=event.detail||[];
+  const products=(event.detail||[]).filter(p=>p&&p.active!==false&&(p.name||p.title)&&p.category);
   if(!products.length)return;
-  const oldCategories=menuData.map(g=>g[0]);
-  const categories=[...oldCategories,...new Set(products.map(p=>p.category).filter(Boolean))].filter((v,i,a)=>a.indexOf(v)===i);
-  menuData=categories.map(category=>[category,products.filter(p=>p.category===category&&p.active!==false).map(p=>[p.name||p.title,p.price])]).filter(g=>g[1].length);
+  const categories=[...stableMenuOrder.map(g=>g[0]),...new Set(products.map(p=>p.category).filter(c=>!stableMenuOrder.some(g=>g[0]===c)))];
+  menuData=categories.map(category=>{
+    const categoryProducts=products.filter(p=>p.category===category);
+    const byName=new Map(categoryProducts.map(p=>[String(p.name||p.title).trim().toLowerCase(),p]));
+    const ordered=[];
+    const used=new Set();
+    const baseGroup=stableMenuOrder.find(g=>g[0]===category);
+    // Existing dishes stay in their original menu position, while Firestore prices
+    // and admin edits are still applied to the matching dish.
+    for(const [baseName,basePrice] of (baseGroup?baseGroup[1]:[])){
+      const key=String(baseName).trim().toLowerCase();
+      const product=byName.get(key);
+      if(!product)continue;
+      ordered.push([product.name||product.title,product.price??basePrice]);
+      used.add(key);
+    }
+    // Newly added admin products appear after the original dishes in their category.
+    for(const product of categoryProducts){
+      const name=String(product.name||product.title).trim();
+      const key=name.toLowerCase();
+      if(!used.has(key)){ordered.push([name,product.price??""]);used.add(key);}
+    }
+    return [category,ordered];
+  }).filter(group=>group[1].length);
   renderMenu();renderCart();
 });
 </script>
