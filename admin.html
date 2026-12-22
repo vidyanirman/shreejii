@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff8ec">
+<title>Shreeji Admin | Food Corner</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div id="loginView" class="login-wrap">
+  <form id="loginForm" class="login-card">
+    <img src="logo.png" alt="Shreeji logo" class="login-logo">
+    <p class="eyebrow">RESTAURANT MANAGEMENT</p>
+    <h1>Admin Login</h1>
+    <p class="muted">Sign in with your authorized Shreeji administrator account.</p>
+    <label>Email address<input id="email" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></label>
+    <button class="primary full" type="submit">Sign in securely</button>
+    <p id="loginMessage" class="message" role="status"></p>
+  </form>
+</div>
+
+<div id="appView" class="app hidden">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><img src="logo.png" alt=""><span>SHREEJI<small>ADMIN PANEL</small></span></a>
+    <nav>
+      <button class="nav-btn active" data-view="overview">▦ <span>Overview</span></button>
+      <button class="nav-btn" data-view="products">▤ <span>Products</span></button>
+      <button class="nav-btn" data-view="orders">▣ <span>Orders</span></button>
+    </nav>
+    <div class="side-bottom"><span class="live-dot"></span> Firebase connected <button id="logoutBtn" class="logout">Sign out</button></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><div><p class="eyebrow">SHREEJI FOOD CORNER · HALDI, BALLIA</p><h1 id="pageTitle">Overview</h1></div><div class="admin-chip">● <span id="adminEmail">Admin</span></div></header>
+    <p id="globalMessage" class="message" role="status"></p>
+
+    <section id="overviewView" class="view">
+      <div class="welcome"><div><p class="eyebrow">WELCOME BACK</p><h2>Restaurant at a glance</h2><p>Manage your products and customer orders from one place.</p></div><span class="welcome-mark">श्री</span></div>
+      <div class="stats">
+        <article class="stat"><span>Total orders</span><strong id="totalOrders">—</strong><small>Orders in database</small></article>
+        <article class="stat"><span>Pending orders</span><strong id="pendingOrders">—</strong><small>Awaiting action</small></article>
+        <article class="stat"><span>Products</span><strong id="totalProducts">—</strong><small>Menu entries</small></article>
+      </div>
+      <div class="panel"><div class="panel-head"><div><p class="eyebrow">RECENT ACTIVITY</p><h3>Latest orders</h3></div><button class="text-btn" data-go="orders">View all →</button></div><div id="recentOrders" class="table-wrap"><p class="muted">Loading orders…</p></div></div>
+    </section>
+
+    <section id="productsView" class="view hidden">
+      <div class="panel">
+        <div class="panel-head"><div><p class="eyebrow">MENU CATALOGUE</p><h3>Manage products</h3></div><button id="newProductBtn" class="primary">＋ Add product</button></div>
+        <form id="productForm" class="product-form hidden">
+          <h3 id="productFormTitle">Add product</h3><input id="productId" type="hidden">
+          <div class="form-grid">
+            <label>Product name<input id="productName" required maxlength="80" placeholder="Paneer Paratha"></label>
+            <label>Price (₹)<input id="productPrice" type="number" min="0" step="1" required placeholder="120"></label>
+            <label>Category<input id="productCategory" required maxlength="50" placeholder="Main Course"></label>
+            <label>Image URL (optional)<input id="productImage" type="url" placeholder="https://…"></label>
+          </div>
+          <div class="form-actions"><button class="primary" type="submit">Save product</button><button id="cancelProduct" class="secondary" type="button">Cancel</button></div>
+        </form>
+        <div id="productsList" class="table-wrap"><p class="muted">Loading products…</p></div>
+      </div>
+    </section>
+
+    <section id="ordersView" class="view hidden">
+      <div class="panel"><div class="panel-head"><div><p class="eyebrow">CUSTOMER ACTIVITY</p><h3>Order management</h3></div><button id="refreshOrders" class="secondary">↻ Refresh</button></div>
+      <p class="muted small">Order status changes are saved to Firestore. Orders appear here only after the ordering website writes them to the same database.</p>
+      <div id="ordersList" class="table-wrap"><p class="muted">Loading orders…</p></div></div>
+    </section>
+    <footer>Shreeji Food Corner · Admin access protected by Firebase Authentication</footer>
+  </main>
+</div>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
