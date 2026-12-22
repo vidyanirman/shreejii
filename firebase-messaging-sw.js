@@ -13,12 +13,12 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "Shreeji: New Order";
+  const title = payload.data?.title || "Shreeji: New Order";
   const options = {
-    body: payload.notification?.body || "A new customer order has arrived. Please check the Admin Panel.",
+    body: payload.data?.body || "A new customer order has arrived. Please check the Admin Panel.",
     icon: "/logo.png",
     badge: "/logo.png",
-    data: { url: payload.fcmOptions?.link || "https://shreejifoodcorner.site/admin.html" }
+    data: { url: payload.data?.link || "https://shreejifoodcorner.site/admin.html" }
   };
   self.registration.showNotification(title, options);
 });
