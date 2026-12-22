@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Shreeji Food Corner & Restaurant",
+  "short_name": "Shreeji",
+  "description": "Order from Shreeji Food Corner, Haldi, Ballia.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8ec",
+  "theme_color": "#263b2b",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
