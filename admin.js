@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
 const $ = id => document.getElementById(id);
@@ -21,12 +21,21 @@ $("loginForm").addEventListener("submit",async e=>{
   catch(err){ $("loginMessage").textContent=err.code==="auth/invalid-credential"?"Email or password is incorrect.":err.message; }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-onAuthStateChanged(auth,async user=>{
-  if(!user){loginView.classList.remove("hidden");appView.classList.add("hidden");return;}
-  if(!ADMIN_UIDS.includes(user.uid)){await signOut(auth);$("loginMessage").textContent="This account is not authorized as a Shreeji administrator.";return;}
-  loginView.classList.add("hidden");appView.classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";
-  await loadDashboard();
-});
+// Require a fresh sign-in each time this admin page is opened.
+loginView.classList.remove("hidden");appView.classList.add("hidden");
+setPersistence(auth,inMemoryPersistence)
+  .then(()=>signOut(auth))
+  .then(()=>onAuthStateChanged(auth,async user=>{
+    if(!user){loginView.classList.remove("hidden");appView.classList.add("hidden");return;}
+    if(!ADMIN_UIDS.includes(user.uid)){
+      await signOut(auth);
+      $("loginMessage").textContent="Access denied: this Gmail is not the authorized Shreeji admin account.";
+      return;
+    }
+    loginView.classList.add("hidden");appView.classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";
+    await loadDashboard();
+  }))
+  .catch(err=>{$("loginMessage").textContent="Authentication setup failed: "+err.message;});
 
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.go)));
@@ -102,12 +111,27 @@ $("seedMenuBtn").addEventListener("click",async()=>{
   const btn=$("seedMenuBtn");btn.disabled=true;btn.textContent="Importing…";
   try{
     const snap=await getDocs(collection(db,"products"));
-    const existing=new Set(snap.docs.map(d=>String(d.data().category||"").toLowerCase()+"|"+String(d.data().name||"").toLowerCase()));
-    const missing=INITIAL_MENU.flatMap(([category,items])=>items.filter(([name])=>!existing.has(category.toLowerCase()+"|"+name.toLowerCase())).map(([name,price])=>({name,price,category,image:"",active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()})));
-    if(!missing.length){message("All existing menu dishes are already imported.");return;}
-    if(!confirm(missing.length+" missing dishes will be imported. Existing edited prices will remain unchanged. Continue?"))return;
-    for(const item of missing)await addDoc(collection(db,"products"),item);
-    message(missing.length+" dishes imported successfully.");await loadProducts();await loadDashboard();
-  }catch(e){message("Import failed: "+e.message,true);}
-  finally{btn.disabled=false;btn.textContent="Import existing 95 dishes";}
+    const existing=new Set(snap.docs.map(d=>String(d.data().category||"").trim().toLowerCase()+"|"+String(d.data().name||d.data().title||"").trim().toLowerCase()));
+    const missing=INITIAL_MENU.flatMap(([category,items])=>items
+      .filter(([name])=>!existing.has(category.trim().toLowerCase()+"|"+name.trim().toLowerCase()))
+      .map(([name,price])=>({name,price,category,image:"",active:true})));
+    if(!missing.length){message("All 95 menu dishes are already in Firestore. No duplicate import needed.");return;}
+    if(!confirm(missing.length+" missing dishes will be imported. Existing products and edited prices will not be overwritten. Continue?"))return;
+    // Firestore batch limit is 500 writes; all 95 menu items fit in one batch.
+    const batch=writeBatch(db);
+    for(const item of missing){
+      const ref=doc(collection(db,"products"));
+      batch.set(ref,{...item,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    }
+    await batch.commit();
+    message("Success! "+missing.length+" dishes imported. Total original menu: 95.");
+    await loadProducts();await loadDashboard();
+  }catch(e){
+    const detail=e.code==="permission-denied"
+      ?"Firestore permission denied. Check that the signed-in admin UID matches the UID allowed in Firestore Rules."
+      :e.code==="unauthenticated"
+      ?"Admin session is not authenticated. Sign in again with the authorized admin Gmail."
+      :e.message;
+    message("Import failed: "+detail,true);
+  }finally{btn.disabled=false;btn.textContent="Import existing 95 dishes";}
 });
