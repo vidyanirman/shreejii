@@ -31,6 +31,9 @@
       <button class="nav-btn active" data-view="overview">▦ <span>Overview</span></button>
       <button class="nav-btn" data-view="products">▤ <span>Products</span></button>
       <button class="nav-btn" data-view="orders">▣ <span>Orders</span></button>
+      <button class="nav-btn" data-view="reports">▥ <span>Reports</span></button>
+      <button class="nav-btn" data-view="coupons">％ <span>Coupons</span></button>
+      <button class="nav-btn" data-view="activity">◷ <span>Activity</span></button>
     </nav>
     <div class="side-bottom"><span class="live-dot"></span> Firebase connected <button id="logoutBtn" class="logout">Sign out</button></div>
   </aside>
@@ -45,6 +48,8 @@
         <article class="stat"><span>Total orders</span><strong id="totalOrders">—</strong><small>Orders in database</small></article>
         <article class="stat"><span>Pending orders</span><strong id="pendingOrders">—</strong><small>Awaiting action</small></article>
         <article class="stat"><span>Products</span><strong id="totalProducts">—</strong><small>Menu entries</small></article>
+        <article class="stat"><span>Sales (latest 100)</span><strong id="totalSales">—</strong><small>Recorded order totals</small></article>
+        <article class="stat"><span>Low stock</span><strong id="lowStockCount">—</strong><small>Products at/below threshold</small></article>
       </div>
       <div class="panel"><div class="panel-head"><div><p class="eyebrow">RECENT ACTIVITY</p><h3>Latest orders</h3></div><button class="text-btn" data-go="orders">View all →</button></div><div id="recentOrders" class="table-wrap"><p class="muted">Loading orders…</p></div></div>
     </section>
@@ -58,7 +63,10 @@
             <label>Product name<input id="productName" required maxlength="80" placeholder="Paneer Paratha"></label>
             <label>Price (₹)<input id="productPrice" type="text" inputmode="decimal" required placeholder="120 or 219 / 209*"></label>
             <label>Category<input id="productCategory" required maxlength="50" placeholder="Main Course"></label>
-            <label>Image URL (optional)<input id="productImage" type="url" placeholder="https://…"></label><label class="active-check"><input id="productActive" type="checkbox" checked> Available on menu</label>
+            <label>Image URL (optional)<input id="productImage" type="url" placeholder="https://…"></label><label>Stock quantity<input id="productStock" type="number" min="0" step="1" placeholder="Optional"></label>
+            <label>Low-stock alert at<input id="productLowStock" type="number" min="0" step="1" value="5"></label>
+            <label class="active-check"><input id="productTrackStock" type="checkbox"> Track stock quantity</label>
+            <label class="active-check"><input id="productActive" type="checkbox" checked> Available on menu</label>
           </div>
           <div class="form-actions"><button class="primary" type="submit">Save product</button><button id="cancelProduct" class="secondary" type="button">Cancel</button></div>
         </form>
@@ -69,7 +77,31 @@
     <section id="ordersView" class="view hidden">
       <div class="panel"><div class="panel-head"><div><p class="eyebrow">CUSTOMER ACTIVITY</p><h3>Order management</h3></div><div class="row-actions"><button id="enablePushBtn" class="secondary" type="button">🔔 Enable live alerts</button><button id="refreshOrders" class="secondary">↻ Refresh</button></div></div>
       <p class="muted small">Order status changes are saved to Firestore. Orders appear here only after the ordering website writes them to the same database.</p>
-      <div id="ordersList" class="table-wrap"><p class="muted">Loading orders…</p></div></div>
+      <div class="order-filters"><input id="orderSearch" type="search" placeholder="Search order, customer or phone"><select id="orderStatusFilter"><option value="">All statuses</option><option>pending</option><option>accepted</option><option>preparing</option><option>ready</option><option>out for delivery</option><option>delivered</option><option>rejected</option></select></div><div id="ordersList" class="table-wrap"><p class="muted">Loading orders…</p></div></div>
+    </section>
+ 
+    <section id="reportsView" class="view hidden">
+      <div class="panel"><div class="panel-head"><div><p class="eyebrow">BUSINESS INSIGHTS</p><h3>Sales reports</h3></div><button id="exportReportBtn" class="primary" type="button">Export CSV</button></div>
+      <div class="report-filters"><label>From<input id="reportFrom" type="date"></label><label>To<input id="reportTo" type="date"></label><button id="applyReportBtn" class="secondary" type="button">Apply dates</button></div>
+      <div class="stats report-stats"><article class="stat"><span>Orders in range</span><strong id="reportOrders">—</strong></article><article class="stat"><span>Sales in range</span><strong id="reportSales">—</strong></article><article class="stat"><span>Average order</span><strong id="reportAverage">—</strong></article></div>
+      <p class="muted small">Reports use the latest 100 orders currently loaded from Firestore. For full historical accounting, pagination/export from a dedicated backend can be added later.</p>
+      <div id="reportSummary" class="table-wrap"></div></div>
+    </section>
+    <section id="couponsView" class="view hidden">
+      <div class="panel"><div class="panel-head"><div><p class="eyebrow">PROMOTIONS</p><h3>Coupon manager</h3></div></div>
+      <form id="couponForm" class="product-form"><input id="couponId" type="hidden"><div class="form-grid">
+        <label>Coupon code<input id="couponCode" required maxlength="24" placeholder="SHREEJI10"></label>
+        <label>Discount type<select id="couponType"><option value="percent">Percentage</option><option value="flat">Flat amount (₹)</option></select></label>
+        <label>Discount value<input id="couponValue" type="number" min="1" step="0.01" required></label>
+        <label>Minimum order (₹)<input id="couponMinimum" type="number" min="0" step="1" value="0"></label>
+        <label>Expiry date<input id="couponExpiry" type="date"></label>
+        <label class="active-check"><input id="couponActive" type="checkbox" checked> Active</label>
+      </div><div class="form-actions"><button class="primary" type="submit">Save coupon</button><button id="couponCancel" class="secondary" type="button">Clear</button></div></form>
+      <div id="couponsList" class="table-wrap"><p class="muted">Loading coupons…</p></div>
+      <p class="muted small">Coupons are stored in Firestore. They will be visible to customers only after coupon validation is connected to checkout.</p></div>
+    </section>
+    <section id="activityView" class="view hidden">
+      <div class="panel"><div class="panel-head"><div><p class="eyebrow">AUDIT TRAIL</p><h3>Recent admin activity</h3></div><button id="refreshActivity" class="secondary" type="button">Refresh</button></div><div id="activityList" class="table-wrap">Loading activity…</div></div>
     </section>
     <footer>Shreeji Food Corner · Admin access protected by Firebase Authentication</footer>
   </main>
