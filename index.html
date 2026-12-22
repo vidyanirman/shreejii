@@ -136,43 +136,13 @@
 <link rel="shortcut icon" type="image/png" href="https://shreejifoodcorner.site/logo.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://shreejifoodcorner.site/logo.png">
 
-<style>
-/* Mobile header fit + stable three-line menu icon */
-.nav{width:100%;min-width:0}
-.brand{min-width:0;flex:1;gap:9px}
-.brand>span:last-child{min-width:0;display:block;white-space:nowrap}
-.menu-toggle{display:flex;flex:0 0 46px;width:46px;height:46px;min-width:46px;padding:0;flex-shrink:0;position:relative}
-.menu-toggle span{display:block;flex:0 0 2px;width:21px;height:2px;min-height:2px;margin:0}
-@media(max-width:600px){
-  .nav{padding:10px 12px;gap:10px}
-  .brand{gap:8px;font-size:clamp(11px,3.1vw,14px);letter-spacing:-.35px}
-  .brandmark{width:38px;height:38px;flex:0 0 38px;border-radius:11px}
-  .brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
-  .brand small{font-size:8px;letter-spacing:1.2px;white-space:nowrap}
-  .menu-toggle{width:42px;height:42px;min-width:42px;flex-basis:42px;border-radius:11px;gap:5px}
-  .menu-toggle span{width:20px;flex-basis:2px;height:2px}
-  .menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
-  .menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
-}
-@media(max-width:360px){
-  .nav{padding-inline:9px;gap:7px}
-  .brand{font-size:11px;gap:7px}
-  .brand small{font-size:7px;letter-spacing:1px}
-}
-</style>
 
 </head>
 <body>
 <div class="topline"></div>
 <header><nav class="nav">
 <a class="brand" href="#home"><span class="brandmark"><img src="logo.png" alt="Shreeji Food Corner logo"></span><span>SHREEJI FOOD CORNER<small>Good food · Good mood</small></span></a>
-<button class="menu-toggle" id="siteMenuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="siteMenu"><span></span><span></span><span></span></button>
-<div class="site-menu" id="siteMenu" aria-hidden="true">
-<button class="site-menu-close" id="siteMenuClose" type="button" aria-label="Close menu">×</button>
-<a class="site-menu-link" href="menu.html#order-summary"><span>🛍️</span><span><b>Book Order</b><small>Choose dishes and place an order</small></span></a>
-<a class="site-menu-link" href="about.html"><span>✦</span><span><b>About Us</b><small>Know more about Shreeji</small></span></a>
-<button class="site-menu-link" id="shreeji-install-app" type="button"><span>⬇</span><span><b>Installed App</b><small>Install Shreeji on your phone</small></span></button>
-</div><div class="site-menu-backdrop" id="siteMenuBackdrop"></div>
+<button class="install-app-button" id="shreeji-install-app" type="button"><span aria-hidden="true">↓</span> <b>Install App</b></button>
 </nav></header>
 <main>
 <section class="hero" id="home"><div class="hero-inner">
@@ -428,35 +398,19 @@ window.saveShreejiOrder = async function(order){
 </script>
 
 <style>
-.menu-toggle{width:46px;height:46px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:1px solid #e8d9c2;border-radius:13px;background:#fffaf1;cursor:pointer;box-shadow:0 5px 16px #263b2b12}
-.menu-toggle span{width:21px;height:2px;border-radius:2px;background:#263b2b;transition:transform .2s,opacity .2s}
-.menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
-.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
-.menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
-.site-menu{position:fixed;z-index:132;top:0;right:0;width:min(340px,86vw);height:100vh;height:100dvh;padding:82px 20px 24px;background:#fffaf1;box-shadow:-18px 0 50px #17251a25;transform:translateX(110%);transition:transform .28s ease;display:flex;flex-direction:column;gap:12px}
-.site-menu.open{transform:translateX(0)}
-.site-menu-close{position:absolute;top:17px;right:19px;width:42px;height:42px;border:1px solid #e8d9c2;border-radius:12px;background:#fff;color:#263b2b;font-size:27px;cursor:pointer}
-.site-menu-link{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:1px solid #eadcc7;border-radius:15px;background:#fffdf8;color:#263b2b;text-align:left;text-decoration:none;font:inherit;cursor:pointer}
-.site-menu-link>span:first-child{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#263b2b;color:#ffe0a0;font-size:20px;flex-shrink:0}
-.site-menu-link b{display:block;font-size:14px}
-.site-menu-link small{display:block;margin-top:4px;color:#746f62;font-size:11px}
-.site-menu-backdrop{position:fixed;z-index:131;inset:0;background:#101a1280;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
-.site-menu-backdrop.show{opacity:1;visibility:visible}
-@media(prefers-reduced-motion:reduce){.site-menu,.site-menu-backdrop,.menu-toggle span{transition:none}}
+.install-app-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;white-space:nowrap;padding:10px 14px;border:1px solid #e8d9c2;border-radius:11px;background:#fffaf1;color:#263b2b;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 13px #263b2b10}
+.install-app-button span{font-size:18px;line-height:1;font-weight:800}
+.install-app-button:active{transform:scale(.97)}
+@media(max-width:600px){.install-app-button{padding:9px 10px;gap:5px;font-size:11px;border-radius:10px}.install-app-button span{font-size:16px}}
 </style>
 <script>
 (function(){
-const installButton=document.getElementById("shreeji-install-app"),menu=document.getElementById("siteMenu"),toggle=document.getElementById("siteMenuToggle"),closeButton=document.getElementById("siteMenuClose"),backdrop=document.getElementById("siteMenuBackdrop");
+const installButton=document.getElementById("shreeji-install-app");
 let installPrompt=null;
-function setMenu(open){menu.classList.toggle("open",open);backdrop.classList.toggle("show",open);menu.setAttribute("aria-hidden",String(!open));toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close menu":"Open menu");document.body.style.overflow=open?"hidden":"";}
-toggle.addEventListener("click",()=>setMenu(!menu.classList.contains("open")));
-closeButton.addEventListener("click",()=>setMenu(false));backdrop.addEventListener("click",()=>setMenu(false));
-menu.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>setMenu(false)));
-document.addEventListener("keydown",event=>{if(event.key==="Escape")setMenu(false)});
 if("serviceWorker" in navigator && location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(error=>console.warn("Shreeji offline support unavailable:",error)));
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;});
-installButton.addEventListener("click",async()=>{if(!installPrompt){alert("Install option ke liye Chrome menu (⋮) kholen aur 'Install app' ya 'Add to Home screen' chunen.");return;}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;setMenu(false);});
-window.addEventListener("appinstalled",()=>{installPrompt=null;});
+installButton.addEventListener("click",async()=>{if(!installPrompt){alert("Install option ke liye Chrome menu (⋮) kholen aur Install app ya Add to Home screen chunen.");return;}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;});
+window.addEventListener("appinstalled",()=>{installPrompt=null;installButton.innerHTML='<span aria-hidden="true">✓</span> <b>Installed</b>';});
 })();
 </script>
 
