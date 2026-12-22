@@ -51,14 +51,14 @@
 
     <section id="productsView" class="view hidden">
       <div class="panel">
-        <div class="panel-head"><div><p class="eyebrow">MENU CATALOGUE</p><h3>Manage products</h3></div><button id="newProductBtn" class="primary">＋ Add product</button></div>
+        <div class="panel-head"><div><p class="eyebrow">MENU CATALOGUE</p><h3>Manage products</h3></div><div class="row-actions"><button id="seedMenuBtn" class="secondary">Import existing 95 dishes</button><button id="newProductBtn" class="primary">＋ Add product</button></div></div>
         <form id="productForm" class="product-form hidden">
           <h3 id="productFormTitle">Add product</h3><input id="productId" type="hidden">
           <div class="form-grid">
             <label>Product name<input id="productName" required maxlength="80" placeholder="Paneer Paratha"></label>
-            <label>Price (₹)<input id="productPrice" type="number" min="0" step="1" required placeholder="120"></label>
+            <label>Price (₹)<input id="productPrice" type="text" inputmode="decimal" required placeholder="120 or 219 / 209*"></label>
             <label>Category<input id="productCategory" required maxlength="50" placeholder="Main Course"></label>
-            <label>Image URL (optional)<input id="productImage" type="url" placeholder="https://…"></label>
+            <label>Image URL (optional)<input id="productImage" type="url" placeholder="https://…"></label><label class="active-check"><input id="productActive" type="checkbox" checked> Available on menu</label>
           </div>
           <div class="form-actions"><button class="primary" type="submit">Save product</button><button id="cancelProduct" class="secondary" type="button">Cancel</button></div>
         </form>
