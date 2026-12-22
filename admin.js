@@ -5,6 +5,7 @@ import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy,
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
 const $ = id => document.getElementById(id);
+const logActivity = async (action, details={}) => { try { await addDoc(collection(db,"adminActivity"), { action, details, actor: auth.currentUser?.email || "Admin", createdAt: serverTimestamp() }); } catch(e) { console.warn("Activity log unavailable:",e.message); } };
 let productsCache = [];
 let ordersCache = [];
 
@@ -60,16 +61,18 @@ $("loginMessage").textContent = "Preparing secure login…";
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.go)));
 function showView(name){
-  ["overview","products","orders"].forEach(v=>$ (v+"View").classList.toggle("hidden",v!==name));
+  ["overview","products","orders","reports","coupons","activity"].forEach(v=>{const el=$(v+"View");if(el)el.classList.toggle("hidden",v!==name);});
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
   $("pageTitle").textContent=name[0].toUpperCase()+name.slice(1);
-  if(name==="orders")loadOrders(); if(name==="products")loadProducts();
+  if(name==="orders")loadOrders(); if(name==="products")loadProducts(); if(name==="reports")renderReports(); if(name==="coupons")loadCoupons(); if(name==="activity")loadActivity();
 }
 async function loadDashboard(){
   try{
     const [p,o]=await Promise.all([getDocs(collection(db,"products")),getDocs(query(collection(db,"orders"),orderBy("createdAt","desc"),limit(100)))]);
     productsCache=p.docs.map(d=>({id:d.id,...d.data()}));ordersCache=o.docs.map(d=>({id:d.id,...d.data()}));
     $("totalProducts").textContent=productsCache.length;$("totalOrders").textContent=ordersCache.length;
+    $("totalSales").textContent=money(ordersCache.reduce((s,o)=>s+((Number(o.total??o.totalAmount)||0)),0));
+    $("lowStockCount").textContent=productsCache.filter(p=>p.trackStock&&Number(p.stock||0)<=Number(p.lowStockThreshold??5)).length;
     $("pendingOrders").textContent=ordersCache.filter(x=>["pending","new"].includes(String(x.status||"pending").toLowerCase())).length;
     renderRecent();
   }catch(e){message("Could not load dashboard: "+e.message,true);}
@@ -81,7 +84,7 @@ function renderRecent(){
 function tableOrders(rows,withActions=true){
   return '<table class="data-table"><thead><tr><th>Order</th><th>Customer & contact</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th>'+(withActions?'<th>Update</th>':'')+'</tr></thead><tbody>'+rows.map(o=>{
     const itemText=Array.isArray(o.items)?o.items.map(x=>safe(x.name)+' × '+safe(x.quantity)).join('<br>'):'—';
-    return '<tr><td>#'+safe(o.orderId||o.id.slice(-6).toUpperCase())+'<br><small>'+safe(o.orderType||'')+'</small></td><td><b>'+safe(o.customerName||o.name||'Customer')+'</b><br>'+safe(o.phone||'No phone')+(o.address?'<br><small>'+safe(o.address)+'</small>':'')+'</td><td>'+itemText+'</td><td>'+money(o.total||o.totalAmount)+'</td><td>'+safe(o.paymentMethod||'—')+'<br><small>'+safe(o.paymentStatus||'')+'</small></td><td><span class="status '+statusClass(o.status)+'">'+safe(o.status||'Pending')+'</span></td><td>'+dateText(o.createdAt)+'</td>'+(withActions?'<td><select class="status-select" data-order="'+safe(o.id)+'"><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select></td>':'')+'</tr>';
+    return '<tr><td>#'+safe(o.orderId||o.id.slice(-6).toUpperCase())+'<br><small>'+safe(o.orderType||'')+'</small></td><td><b>'+safe(o.customerName||o.name||'Customer')+'</b><br>'+safe(o.phone||'No phone')+(o.address?'<br><small>'+safe(o.address)+'</small>':'')+'</td><td>'+itemText+'</td><td>'+money(o.total||o.totalAmount)+'</td><td>'+safe(o.paymentMethod||'—')+'<br><small>'+safe(o.paymentStatus||'')+'</small></td><td><span class="status '+statusClass(o.status)+'">'+safe(o.status||'Pending')+'</span></td><td>'+dateText(o.createdAt)+'</td>'+(withActions?'<td><select class="status-select" data-order="'+safe(o.id)+'"><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out for delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select></td>':'')+'</tr>';
   }).join('')+'</tbody></table>';
 }
 async function loadOrders(){
@@ -104,9 +107,9 @@ function resetProductForm(){$("productForm").reset();$("productId").value="";$("
 $("productForm").addEventListener("submit",async e=>{
   e.preventDefault();const id=$("productId").value;
   const rawPrice=$("productPrice").value.trim();const numericPrice=Number(rawPrice);
-  const data={name:$("productName").value.trim(),price:rawPrice!==""&&Number.isFinite(numericPrice)?numericPrice:rawPrice,category:$("productCategory").value.trim(),image:$("productImage").value.trim(),active:$("productActive").checked,updatedAt:serverTimestamp()};
+  const stockRaw=$("productStock").value.trim();const data={name:$("productName").value.trim(),price:rawPrice!==""&&Number.isFinite(numericPrice)?numericPrice:rawPrice,category:$("productCategory").value.trim(),image:$("productImage").value.trim(),active:$("productActive").checked,trackStock:$("productTrackStock").checked,stock:stockRaw===""?null:Number(stockRaw),lowStockThreshold:Number($("productLowStock").value||5),updatedAt:serverTimestamp()};
   if(!data.name||!data.category||!rawPrice||(typeof data.price==="number"&&data.price<0))return message("Please enter valid product details.",true);
-  try{if(id)await updateDoc(doc(db,"products",id),data);else await addDoc(collection(db,"products"),{...data,active:true,createdAt:serverTimestamp()});$("productForm").classList.add("hidden");resetProductForm();message(id?"Product updated.":"Product added.");await loadProducts();await loadDashboard();}
+  try{if(id)await updateDoc(doc(db,"products",id),data);else await addDoc(collection(db,"products"),{...data,active:true,createdAt:serverTimestamp()});$("productForm").classList.add("hidden");resetProductForm();await logActivity(id?"Product updated":"Product added",{name:data.name});message(id?"Product updated.":"Product added.");await loadProducts();await loadDashboard();}
   catch(err){message("Product save failed: "+err.message,true);}
 });
 async function loadProducts(){
@@ -122,12 +125,12 @@ function renderProducts(){
 async function toggleProduct(id){const p=productsCache.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});message(p.active===false?"Product is available again.":"Product marked unavailable.");await loadProducts();}catch(e){message("Availability update failed: "+e.message,true);}}
 function editProduct(id){
   const p=productsCache.find(x=>x.id===id);if(!p)return;
-  $("productId").value=id;$("productName").value=p.name||p.title||"";$("productPrice").value=p.price??"";$("productCategory").value=p.category||"";$("productImage").value=p.image||"";$("productActive").checked=p.active!==false;
+  $("productId").value=id;$("productName").value=p.name||p.title||"";$("productPrice").value=p.price??"";$("productCategory").value=p.category||"";$("productImage").value=p.image||"";$("productActive").checked=p.active!==false;$("productTrackStock").checked=!!p.trackStock;$("productStock").value=p.stock??"";$("productLowStock").value=p.lowStockThreshold??5;
   $("productFormTitle").textContent="Edit product";$("productForm").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
 }
 async function removeProduct(id){
   if(!confirm("Delete this product? This cannot be undone."))return;
-  try{await deleteDoc(doc(db,"products",id));message("Product deleted.");await loadProducts();await loadDashboard();}
+  try{await deleteDoc(doc(db,"products",id));await logActivity("Product deleted",{productId:id,name:p?.name||""});message("Product deleted.");await loadProducts();await loadDashboard();}
   catch(e){message("Delete failed: "+e.message,true);}
 }
 $("seedMenuBtn").addEventListener("click",async()=>{
@@ -218,3 +221,56 @@ $("enablePushBtn").addEventListener("click", async () => {
     btn.disabled = false;
   }
 });
+
+/* Advanced admin tools: order search, reports, coupons and audit history. */
+function renderOrdersList(){
+ const q=($("orderSearch")?.value||"").trim().toLowerCase(), st=($("orderStatusFilter")?.value||"").toLowerCase();
+ const filtered=ordersCache.filter(o=>{
+  const hay=[o.orderId,o.id,o.customerName,o.name,o.phone,o.address].join(" ").toLowerCase();
+  return (!q||hay.includes(q))&&(!st||String(o.status||"pending").toLowerCase()===st);
+ });
+ $("ordersList").innerHTML=filtered.length?tableOrders(filtered):'<p class="muted">No matching orders.</p>';
+ $("ordersList").querySelectorAll(".status-select").forEach(sel=>{sel.value=String(ordersCache.find(o=>o.id===sel.dataset.order)?.status||"pending").toLowerCase();sel.addEventListener("change",()=>changeStatus(sel.dataset.order,sel.value));});
+}
+$("orderSearch")?.addEventListener("input",renderOrdersList);
+$("orderStatusFilter")?.addEventListener("change",renderOrdersList);
+$("applyReportBtn")?.addEventListener("click",renderReports);
+function reportRows(){
+ const from=$("reportFrom")?.value?new Date($("reportFrom").value+"T00:00:00"):null;
+ const to=$("reportTo")?.value?new Date($("reportTo").value+"T23:59:59"):null;
+ return ordersCache.filter(o=>{const d=o.createdAt?.toDate?o.createdAt.toDate():new Date(o.createdAt);return (!from||d>=from)&&(!to||d<=to);});
+}
+function renderReports(){
+ const rows=reportRows(),sum=rows.reduce((s,o)=>s+(Number(o.total??o.totalAmount)||0),0);
+ $("reportOrders").textContent=rows.length;$("reportSales").textContent=money(sum);$("reportAverage").textContent=money(rows.length?sum/rows.length:0);
+ const byStatus={};rows.forEach(o=>{const s=String(o.status||"pending");byStatus[s]=(byStatus[s]||0)+1;});
+ $("reportSummary").innerHTML='<table class="data-table"><thead><tr><th>Status</th><th>Orders</th></tr></thead><tbody>'+Object.entries(byStatus).map(([s,n])=>'<tr><td>'+safe(s)+'</td><td>'+n+'</td></tr>').join("")+'</tbody></table>';
+}
+$("exportReportBtn")?.addEventListener("click",()=>{
+ const rows=reportRows(),head=["Order ID","Customer","Phone","Order type","Total","Payment","Payment status","Status","Created"];
+ const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const lines=[head,...rows.map(o=>[o.orderId||o.id,o.customerName||o.name,o.phone,o.orderType,o.total??o.totalAmount,o.paymentMethod,o.paymentStatus,o.status,dateText(o.createdAt)])].map(r=>r.map(cell).join(","));
+ const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="shreeji-sales-report.csv";a.click();URL.revokeObjectURL(url);
+});
+function clearCouponForm(){ $("couponForm").reset();$("couponId").value="";$("couponActive").checked=true;$("couponMinimum").value=0; }
+$("couponCancel")?.addEventListener("click",clearCouponForm);
+$("couponForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const id=$("couponId").value,code=$("couponCode").value.trim().toUpperCase(),type=$("couponType").value,value=Number($("couponValue").value),minimum=Number($("couponMinimum").value||0),expiry=$("couponExpiry").value;
+ if(!/^[A-Z0-9_-]{3,24}$/.test(code)||!Number.isFinite(value)||value<=0||(type==="percent"&&value>100))return message("Enter a valid coupon code and discount.",true);
+ const data={code,type,value,minimumOrder:minimum,expiry:expiry||"",active:$("couponActive").checked,updatedAt:serverTimestamp()};
+ try{if(id)await updateDoc(doc(db,"coupons",id),data);else await addDoc(collection(db,"coupons"),{...data,createdAt:serverTimestamp()});await logActivity(id?"Coupon updated":"Coupon created",{code});clearCouponForm();await loadCoupons();message("Coupon saved.");}
+ catch(err){message("Coupon save failed. Check admin Firestore rules: "+err.message,true);}
+});
+async function loadCoupons(){
+ try{const snap=await getDocs(collection(db,"coupons"));const items=snap.docs.map(d=>({id:d.id,...d.data()}));
+ $("couponsList").innerHTML=items.length?'<table class="data-table"><thead><tr><th>Code</th><th>Discount</th><th>Minimum</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+items.map(c=>'<tr><td>'+safe(c.code)+'</td><td>'+safe(c.type==="percent"?c.value+"%":money(c.value))+'</td><td>'+money(c.minimumOrder||0)+'</td><td>'+safe(c.expiry||"—")+'</td><td>'+ (c.active?'Active':'Inactive')+'</td><td><button class="mini-btn" data-coupon-edit="'+safe(c.id)+'">Edit</button> <button class="mini-btn danger" data-coupon-delete="'+safe(c.id)+'">Delete</button></td></tr>').join("")+'</tbody></table>':'<p class="muted">No coupons yet. Create your first coupon above.</p>';
+ $("couponsList").querySelectorAll("[data-coupon-edit]").forEach(b=>b.addEventListener("click",()=>{const c=items.find(x=>x.id===b.dataset.couponEdit);$("couponId").value=c.id;$("couponCode").value=c.code||"";$("couponType").value=c.type||"percent";$("couponValue").value=c.value||"";$("couponMinimum").value=c.minimumOrder||0;$("couponExpiry").value=c.expiry||"";$("couponActive").checked=c.active!==false;window.scrollTo({top:0,behavior:"smooth"});}));
+ $("couponsList").querySelectorAll("[data-coupon-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Delete this coupon?"))return;try{const c=items.find(x=>x.id===b.dataset.couponDelete);await deleteDoc(doc(db,"coupons",c.id));await logActivity("Coupon deleted",{code:c.code});await loadCoupons();}catch(e){message("Coupon delete failed: "+e.message,true);}}));
+ }catch(e){$("couponsList").innerHTML='<p class="message">Could not load coupons: '+safe(e.message)+'</p>';}
+}
+async function loadActivity(){
+ try{const snap=await getDocs(query(collection(db,"adminActivity"),orderBy("createdAt","desc"),limit(50)));const rows=snap.docs.map(d=>d.data());
+ $("activityList").innerHTML=rows.length?'<table class="data-table"><thead><tr><th>Action</th><th>Details</th><th>Admin</th><th>Date</th></tr></thead><tbody>'+rows.map(a=>'<tr><td>'+safe(a.action)+'</td><td>'+safe(JSON.stringify(a.details||{}))+'</td><td>'+safe(a.actor)+'</td><td>'+dateText(a.createdAt)+'</td></tr>').join("")+'</tbody></table>':'<p class="muted">No activity recorded yet.</p>';
+ }catch(e){$("activityList").innerHTML='<p class="message">Activity log unavailable: '+safe(e.message)+'</p>';}
+}
+$("refreshActivity")?.addEventListener("click",loadActivity);
