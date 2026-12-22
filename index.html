@@ -137,6 +137,12 @@
 <link rel="apple-touch-icon" sizes="180x180" href="https://shreejifoodcorner.site/logo.png">
 
 
+<style>
+.install-app-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;white-space:nowrap;padding:10px 14px;border:1px solid #e8d9c2;border-radius:11px;background:#fffaf1;color:#263b2b;font:700 13px/1.2 Arial, sans-serif;cursor:pointer;box-shadow:0 4px 13px #263b2b10;min-height:40px;visibility:visible;opacity:1}
+.install-app-button span{font-size:18px;line-height:1;font-weight:800}
+.install-app-button:active{transform:scale(.97)}
+@media(max-width:600px){.install-app-button{padding:9px 10px;gap:5px;font-size:11px;min-height:36px}.install-app-button span{font-size:16px}}
+</style>
 </head>
 <body>
 <div class="topline"></div>
@@ -395,12 +401,7 @@ window.saveShreejiOrder = async function(order){
 };
 </script>
 
-<style>
-.install-app-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;white-space:nowrap;padding:10px 14px;border:1px solid #e8d9c2;border-radius:11px;background:#fffaf1;color:#263b2b;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 13px #263b2b10}
-.install-app-button span{font-size:18px;line-height:1;font-weight:800}
-.install-app-button:active{transform:scale(.97)}
-@media(max-width:600px){.install-app-button{padding:9px 10px;gap:5px;font-size:11px;border-radius:10px}.install-app-button span{font-size:16px}}
-</style>
+
 <script>
 (function(){
 const installButton=document.getElementById("shreeji-install-app");
