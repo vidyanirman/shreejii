@@ -1,11 +1,9 @@
 import { auth, db } from "./firebase.js";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 import { INITIAL_MENU } from "./menu-data.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
-const storage = getStorage();
 const $ = id => document.getElementById(id);
 const logActivity = async (action, details={}) => { try { await addDoc(collection(db,"adminActivity"), { action, details, actor: auth.currentUser?.email || "Admin", createdAt: serverTimestamp() }); } catch(e) { console.warn("Activity log unavailable:",e.message); } };
 let productsCache = [];
@@ -113,9 +111,7 @@ $("productForm").addEventListener("submit",async e=>{
   const stockRaw=$("productStock").value.trim();const data={name:$("productName").value.trim(),price:rawPrice!==""&&Number.isFinite(numericPrice)?numericPrice:rawPrice,category:$("productCategory").value.trim(),image:$("productImage").value.trim(),active:$("productActive").checked,trackStock:$("productTrackStock").checked,stock:stockRaw===""?null:Number(stockRaw),lowStockThreshold:Number($("productLowStock").value||5),updatedAt:serverTimestamp()};
   if(!data.name||!data.category||!rawPrice||(typeof data.price==="number"&&data.price<0))return message("Please enter valid product details.",true);
   try{
-    const photo=$("productImageFile")?.files?.[0];
-    if(photo){if(!photo.type.startsWith("image/"))throw new Error("Please choose an image file.");const path="menu-photos/"+Date.now()+"-"+photo.name.replace(/[^a-zA-Z0-9._-]/g,"_");const fileRef=storageRef(storage,path);await uploadBytes(fileRef,photo,{contentType:photo.type});data.image=await getDownloadURL(fileRef);}
-    if(id)await updateDoc(doc(db,"products",id),data);else await addDoc(collection(db,"products"),{...data,active:true,createdAt:serverTimestamp()});$("productForm").classList.add("hidden");resetProductForm();await logActivity(id?"Product updated":"Product added",{name:data.name});message(id?"Product updated.":"Product added.");await loadProducts();await loadDashboard();}
+if(id)await updateDoc(doc(db,"products",id),data);else await addDoc(collection(db,"products"),{...data,active:true,createdAt:serverTimestamp()});$("productForm").classList.add("hidden");resetProductForm();await logActivity(id?"Product updated":"Product added",{name:data.name});message(id?"Product updated.":"Product added.");await loadProducts();await loadDashboard();}
   catch(err){message("Product save failed: "+err.message,true);}
 });
 async function loadProducts(){
