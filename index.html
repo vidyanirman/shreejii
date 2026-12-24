@@ -435,4 +435,37 @@ window.addEventListener("appinstalled",()=>{installPrompt=null;});
 })();
 </script>
 
+
+<script type="module">
+/* Load admin-managed product photos into the existing homepage dish cards. */
+import { db } from "./firebase.js";
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const normalizeDish = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g,"");
+try {
+  const snapshot = await getDocs(collection(db,"products"));
+  const products = snapshot.docs.map(doc => doc.data()).filter(p => p && p.active !== false && p.image);
+  const byName = new Map(products.map(p => [normalizeDish(p.name || p.title), p]));
+  document.querySelectorAll("#homepageDishGrid .dish-showcase-card").forEach(card => {
+    const button = card.querySelector("[data-add]");
+    const img = card.querySelector("img");
+    if (!button || !img) return;
+    let itemName = "";
+    try { itemName = decodeURIComponent(button.dataset.add).split("|").slice(1).join("|"); } catch (_) { return; }
+    let product = byName.get(normalizeDish(itemName));
+    if (!product) {
+      const target = normalizeDish(itemName);
+      product = products.find(p => {
+        const candidate = normalizeDish(p.name || p.title);
+        return candidate && (candidate.includes(target) || target.includes(candidate));
+      });
+    }
+    if (product && typeof product.image === "string" && product.image.trim()) {
+      img.src = product.image.trim();
+      img.alt = product.name || product.title || img.alt;
+    }
+  });
+} catch (error) {
+  console.warn("Admin product photos could not be loaded on homepage:", error);
+}
+</script>
 </body></html>
