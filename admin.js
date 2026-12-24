@@ -1,9 +1,11 @@
 import { auth, db } from "./firebase.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 import { INITIAL_MENU } from "./menu-data.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
+const storage = getStorage();
 const $ = id => document.getElementById(id);
 const logActivity = async (action, details={}) => { try { await addDoc(collection(db,"adminActivity"), { action, details, actor: auth.currentUser?.email || "Admin", createdAt: serverTimestamp() }); } catch(e) { console.warn("Activity log unavailable:",e.message); } };
 let productsCache = [];
@@ -61,10 +63,10 @@ $("loginMessage").textContent = "Preparing secure login…";
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.go)));
 function showView(name){
-  ["overview","products","orders","reports","coupons","activity"].forEach(v=>{const el=$(v+"View");if(el)el.classList.toggle("hidden",v!==name);});
+  ["overview","products","gallery","orders","reports","coupons","activity"].forEach(v=>{const el=$(v+"View");if(el)el.classList.toggle("hidden",v!==name);});
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
   $("pageTitle").textContent=name[0].toUpperCase()+name.slice(1);
-  if(name==="orders")loadOrders(); if(name==="products")loadProducts(); if(name==="reports")renderReports(); if(name==="coupons")loadCoupons(); if(name==="activity")loadActivity();
+  if(name==="gallery")loadGallery(); if(name==="orders")loadOrders(); if(name==="products")loadProducts(); if(name==="reports")renderReports(); if(name==="coupons")loadCoupons(); if(name==="activity")loadActivity();
 }
 async function loadDashboard(){
   try{
@@ -110,7 +112,10 @@ $("productForm").addEventListener("submit",async e=>{
   const rawPrice=$("productPrice").value.trim();const numericPrice=Number(rawPrice);
   const stockRaw=$("productStock").value.trim();const data={name:$("productName").value.trim(),price:rawPrice!==""&&Number.isFinite(numericPrice)?numericPrice:rawPrice,category:$("productCategory").value.trim(),image:$("productImage").value.trim(),active:$("productActive").checked,trackStock:$("productTrackStock").checked,stock:stockRaw===""?null:Number(stockRaw),lowStockThreshold:Number($("productLowStock").value||5),updatedAt:serverTimestamp()};
   if(!data.name||!data.category||!rawPrice||(typeof data.price==="number"&&data.price<0))return message("Please enter valid product details.",true);
-  try{if(id)await updateDoc(doc(db,"products",id),data);else await addDoc(collection(db,"products"),{...data,active:true,createdAt:serverTimestamp()});$("productForm").classList.add("hidden");resetProductForm();await logActivity(id?"Product updated":"Product added",{name:data.name});message(id?"Product updated.":"Product added.");await loadProducts();await loadDashboard();}
+  try{
+    const photo=$("productImageFile")?.files?.[0];
+    if(photo){if(!photo.type.startsWith("image/"))throw new Error("Please choose an image file.");const path="menu-photos/"+Date.now()+"-"+photo.name.replace(/[^a-zA-Z0-9._-]/g,"_");const fileRef=storageRef(storage,path);await uploadBytes(fileRef,photo,{contentType:photo.type});data.image=await getDownloadURL(fileRef);}
+    if(id)await updateDoc(doc(db,"products",id),data);else await addDoc(collection(db,"products"),{...data,active:true,createdAt:serverTimestamp()});$("productForm").classList.add("hidden");resetProductForm();await logActivity(id?"Product updated":"Product added",{name:data.name});message(id?"Product updated.":"Product added.");await loadProducts();await loadDashboard();}
   catch(err){message("Product save failed: "+err.message,true);}
 });
 async function loadProducts(){
@@ -276,3 +281,7 @@ async function loadActivity(){
  }catch(e){$("activityList").innerHTML='<p class="message">Activity log unavailable: '+safe(e.message)+'</p>';}
 }
 $("refreshActivity")?.addEventListener("click",loadActivity);
+
+
+$("galleryForm")?.addEventListener("submit",async e=>{e.preventDefault();const file=$("galleryFile").files[0],title=$("galleryTitle").value.trim();if(!file||!file.type.startsWith("image/"))return message("Choose a valid photo first.",true);const btn=$("galleryForm").querySelector('button[type="submit"]');btn.disabled=true;btn.textContent="Uploading…";try{const path="food-gallery/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const fileRef=storageRef(storage,path);await uploadBytes(fileRef,file,{contentType:file.type});const url=await getDownloadURL(fileRef);await addDoc(collection(db,"foodGallery"),{title,image:url,storagePath:path,createdAt:serverTimestamp()});await logActivity("Gallery photo uploaded",{title});$("galleryForm").reset();await loadGallery();message("Photo uploaded to Food Gallery.");}catch(err){message("Gallery upload failed: "+err.message+" Check Firebase Storage is enabled and rules allow signed-in admin uploads.",true);}finally{btn.disabled=false;btn.textContent="Upload to Gallery";}});
+async function loadGallery(){try{const snap=await getDocs(query(collection(db,"foodGallery"),orderBy("createdAt","desc")));const rows=snap.docs.map(d=>({id:d.id,...d.data()}));$("galleryList").innerHTML=rows.length?'<div class="gallery-admin-grid">'+rows.map(x=>'<article class="gallery-admin-card"><img src="'+safe(x.image)+'" alt="'+safe(x.title)+'"><div><b>'+safe(x.title||"Food photo")+'</b><button class="mini-btn danger" data-gallery-delete="'+safe(x.id)+'">Delete</button></div></article>').join("")+'</div>':'<p class="muted">No uploaded gallery photos yet.</p>';$("galleryList").querySelectorAll("[data-gallery-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Remove this gallery photo?"))return;try{await deleteDoc(doc(db,"foodGallery",b.dataset.galleryDelete));await logActivity("Gallery photo deleted");await loadGallery();message("Gallery photo removed.");}catch(err){message("Could not delete photo: "+err.message,true);}}));}catch(err){$("galleryList").innerHTML='<p class="message">Could not load gallery: '+safe(err.message)+'</p>';}}
