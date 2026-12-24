@@ -29,7 +29,7 @@
     <a class="brand" href="index.html"><img src="logo.png" alt=""><span>SHREEJI<small>ADMIN PANEL</small></span></a>
     <nav>
       <button class="nav-btn active" data-view="overview">▦ <span>Overview</span></button>
-      <button class="nav-btn" data-view="products">▤ <span>Products</span></button>
+      <button class="nav-btn" data-view="products">▤ <span>Products</span></button><button class="nav-btn" data-view="gallery">▧ <span>Food Gallery</span></button>
       <button class="nav-btn" data-view="orders">▣ <span>Orders</span></button>
       <button class="nav-btn" data-view="reports">▥ <span>Reports</span></button>
       <button class="nav-btn" data-view="coupons">％ <span>Coupons</span></button>
@@ -63,7 +63,7 @@
             <label>Product name<input id="productName" required maxlength="80" placeholder="Paneer Paratha"></label>
             <label>Price (₹)<input id="productPrice" type="text" inputmode="decimal" required placeholder="120 or 219 / 209*"></label>
             <label>Category<input id="productCategory" required maxlength="50" placeholder="Main Course"></label>
-            <label>Image URL (optional)<input id="productImage" type="url" placeholder="https://…"></label><label>Stock quantity<input id="productStock" type="number" min="0" step="1" placeholder="Optional"></label>
+            <label>Image URL (optional)<input id="productImage" type="url" placeholder="https://…"></label><label>Upload normal photo<input id="productImageFile" type="file" accept="image/*"></label><label>Stock quantity<input id="productStock" type="number" min="0" step="1" placeholder="Optional"></label>
             <label>Low-stock alert at<input id="productLowStock" type="number" min="0" step="1" value="5"></label>
             <label class="active-check"><input id="productTrackStock" type="checkbox"> Track stock quantity</label>
             <label class="active-check"><input id="productActive" type="checkbox" checked> Available on menu</label>
@@ -74,7 +74,7 @@
       </div>
     </section>
 
-    <section id="ordersView" class="view hidden">
+    <section id="galleryView" class="view hidden"><div class="panel"><div class="panel-head"><div><p class="eyebrow">PHOTO COLLECTION</p><h3>Manage food gallery</h3></div></div><form id="galleryForm" class="product-form"><div class="form-grid"><label>Photo title<input id="galleryTitle" maxlength="80" required placeholder="Fresh Lassi"></label><label>Upload photo<input id="galleryFile" type="file" accept="image/*" required></label></div><div class="form-actions"><button class="primary" type="submit">Upload to Gallery</button></div></form><p class="muted small">Upload JPG, PNG or WebP photos directly from your phone or computer.</p><div id="galleryList" class="table-wrap"><p class="muted">Loading photos…</p></div></div></section><section id="ordersView" class="view hidden">
       <div class="panel"><div class="panel-head"><div><p class="eyebrow">CUSTOMER ACTIVITY</p><h3>Order management</h3></div><div class="row-actions"><button id="enablePushBtn" class="secondary" type="button">🔔 Enable live alerts</button><button id="refreshOrders" class="secondary">↻ Refresh</button></div></div>
       <p class="muted small">Order status changes are saved to Firestore. Orders appear here only after the ordering website writes them to the same database.</p>
       <div class="order-filters"><input id="orderSearch" type="search" placeholder="Search order, customer or phone"><select id="orderStatusFilter"><option value="">All statuses</option><option>pending</option><option>accepted</option><option>preparing</option><option>ready</option><option>out for delivery</option><option>delivered</option><option>rejected</option></select></div><div id="ordersList" class="table-wrap"><p class="muted">Loading orders…</p></div></div>
