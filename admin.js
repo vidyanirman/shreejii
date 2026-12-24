@@ -63,7 +63,7 @@ $("loginMessage").textContent = "Preparing secure login…";
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.go)));
 function showView(name){
-  ["overview","products","gallery","orders","reports","coupons","activity"].forEach(v=>{const el=$(v+"View");if(el)el.classList.toggle("hidden",v!==name);});
+  ["overview","products","gallery","orders","reports","coupons","activity"].forEach(v=>{const el=$(v+"View");if(el){el.classList.toggle("hidden",v!==name);el.style.display=v===name?"block":"none";el.style.visibility=v===name?"visible":"hidden";}});
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
   $("pageTitle").textContent=name[0].toUpperCase()+name.slice(1);
   if(name==="gallery")loadGallery(); if(name==="orders")loadOrders(); if(name==="products")loadProducts(); if(name==="reports")renderReports(); if(name==="coupons")loadCoupons(); if(name==="activity")loadActivity();
