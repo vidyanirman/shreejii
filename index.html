@@ -293,6 +293,28 @@ const stableMenuOrder=menuData.map(([category,items])=>[category,items.map(item=
 window.addEventListener("shreeji-firestore-menu",event=>{
   const products=(event.detail||[]).filter(p=>p&&p.active!==false&&(p.name||p.title)&&p.category);
   if(!products.length)return;
+
+  // Sync admin-uploaded product photos into the existing 50 homepage dish cards.
+  // Keep the existing card order, names, prices, and cart buttons unchanged.
+  const homepageGrid=document.getElementById("homepageDishGrid");
+  if(homepageGrid){
+    const productByKey=new Map(products.map(p=>[
+      String(p.category).trim().toLowerCase()+"|"+String(p.name||p.title).trim().toLowerCase(),p
+    ]));
+    homepageGrid.querySelectorAll(".dish-showcase-card").forEach(card=>{
+      const addButton=card.querySelector("[data-add]");
+      const photo=card.querySelector("img");
+      if(!addButton||!photo)return;
+      let key="";
+      try{key=decodeURIComponent(addButton.dataset.add).trim().toLowerCase();}catch(_){return;}
+      const product=productByKey.get(key);
+      if(product&&typeof product.image==="string"&&product.image.trim()){
+        photo.src=product.image.trim();
+        photo.alt=String(product.name||product.title||photo.alt);
+      }
+    });
+  }
+
   const categories=[...stableMenuOrder.map(g=>g[0]),...new Set(products.map(p=>p.category).filter(c=>!stableMenuOrder.some(g=>g[0]===c)))];
   menuData=categories.map(category=>{
     const categoryProducts=products.filter(p=>p.category===category);
