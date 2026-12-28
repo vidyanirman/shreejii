@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
@@ -22,37 +22,42 @@ $("loginForm").addEventListener("submit",async e=>{
   catch(err){ $("loginMessage").textContent=err.code==="auth/invalid-credential"?"Email or password is incorrect.":err.message; }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-// firebase.js initializes Firebase Auth with IndexedDB local persistence
-// (and browser-local fallback). Do not overwrite that persistence here.
-const loginButton = $("loginForm").querySelector('button[type="submit']");
-loginButton.disabled = true;
-loginView.classList.add("hidden");
+// Require a fresh email/password login whenever the admin page is opened or refreshed.
+// Clear any older persisted Firebase session, then keep the new sign-in in memory only.
+loginView.classList.remove("hidden");
 appView.classList.add("hidden");
-$("loginMessage").textContent = "Checking secure admin session…";
+const loginButton = $("loginForm").querySelector('button[type="submit"]');
+loginButton.disabled = true;
+$("loginMessage").textContent = "Preparing secure login…";
 
-onAuthStateChanged(auth, async user => {
-  if (!user) {
-    appView.classList.add("hidden");
-    loginView.classList.remove("hidden");
-    loginButton.disabled = false;
-    $("loginMessage").textContent = "";
-    return;
+(async function initializeAdminAuth(){
+  try {
+    await setPersistence(auth, inMemoryPersistence);
+    if (auth.currentUser) await signOut(auth);
+    onAuthStateChanged(auth, async user => {
+      if (!user) {
+        loginView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        loginButton.disabled = false;
+        $("loginMessage").textContent = "";
+        return;
+      }
+      if (!ADMIN_UIDS.includes(user.uid)) {
+        await signOut(auth);
+        $("loginMessage").textContent = "Access denied: this Gmail is not the authorized Shreeji admin account.";
+        return;
+      }
+      loginView.classList.add("hidden");
+      appView.classList.remove("hidden");
+      $("adminEmail").textContent = user.email || "Admin";
+      await loadDashboard();
+      showView("orders");
+    });
+  } catch (err) {
+    loginButton.disabled = true;
+    $("loginMessage").textContent = "Secure login could not start: " + err.message;
   }
-  if (!ADMIN_UIDS.includes(user.uid)) {
-    await signOut(auth);
-    appView.classList.add("hidden");
-    loginView.classList.remove("hidden");
-    loginButton.disabled = false;
-    $("loginMessage").textContent = "Access denied: this Gmail is not the authorized Shreeji admin account.";
-    return;
-  }
-  loginView.classList.add("hidden");
-  appView.classList.remove("hidden");
-  loginButton.disabled = true;
-  $("adminEmail").textContent = user.email || "Admin";
-  await loadDashboard();
-  showView("orders");
-});
+})();
 
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.go)));
@@ -80,7 +85,7 @@ function renderRecent(){
 function tableOrders(rows,withActions=true){
   return '<table class="data-table"><thead><tr><th>Order</th><th>Customer & contact</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th>'+(withActions?'<th>Manage</th>':'')+'</tr></thead><tbody>'+rows.map(o=>{
     const itemText=Array.isArray(o.items)?o.items.map(x=>safe(x.name)+' × '+safe(x.quantity)).join('<br>'):'—';
-    return '<tr><td>#'+safe(o.orderId||o.id.slice(-6).toUpperCase())+'<br><small>'+safe(o.orderType||'')+'</small></td><td><b>'+safe(o.customerName||o.name||'Customer')+'</b><br>'+safe(o.phone||'No phone')+(o.address?'<br><small>'+safe(o.address)+'</small>':'')+'</td><td>'+itemText+'</td><td>'+money(o.total||o.totalAmount)+'</td><td>'+safe(o.paymentMethod||'—')+'<br><small>'+safe(o.paymentStatus||'')+'</small></td><td><span class="status '+statusClass(o.status)+'">'+safe(o.status||'Pending')+'</span></td><td>'+dateText(o.createdAt)+'</td>'+(withActions?'<td><select class="status-select" data-order="'+safe(o.id)+'"><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out for delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option><option value="__delete__">Delete</option></select></td>':'')+'</tr>';
+    return '<tr><td>#'+safe(o.orderId||o.id.slice(-6).toUpperCase())+'<br><small>'+safe(o.orderType||'')+'</small></td><td><b>'+safe(o.customerName||o.name||'Customer')+'</b><br>'+safe(o.phone||'No phone')+(o.address?'<br><small>'+safe(o.address)+'</small>':'')+'</td><td>'+itemText+'</td><td>'+money(o.total||o.totalAmount)+'</td><td>'+safe(o.paymentMethod||'—')+'<br><small>'+safe(o.paymentStatus||'')+'</small></td><td><span class="status '+statusClass(o.status)+'">'+safe(o.status||'Pending')+'</span></td><td>'+dateText(o.createdAt)+'</td>'+(withActions?'<td><select class="status-select" data-order="'+safe(o.id)+'"><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out for delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option><option value="__delete__">Remove order</option></select></td>':'')+'</tr>';
   }).join('')+'</tbody></table>';
 }
 function bindOrderActions(){
