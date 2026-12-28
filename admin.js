@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
@@ -22,18 +22,14 @@ $("loginForm").addEventListener("submit",async e=>{
   catch(err){ $("loginMessage").textContent=err.code==="auth/invalid-credential"?"Email or password is incorrect.":err.message; }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-// Require a fresh email/password login whenever the admin page is opened or refreshed.
-// Clear any older persisted Firebase session, then keep the new sign-in in memory only.
-loginView.classList.remove("hidden");
-appView.classList.add("hidden");
+// Keep the authorized admin session across refreshes on this browser.
 const loginButton = $("loginForm").querySelector('button[type="submit"]');
 loginButton.disabled = true;
-$("loginMessage").textContent = "Preparing secure login…";
+$("loginMessage").textContent = "Checking secure admin session…";
 
 (async function initializeAdminAuth(){
   try {
-    await setPersistence(auth, inMemoryPersistence);
-    if (auth.currentUser) await signOut(auth);
+    await setPersistence(auth, browserLocalPersistence);
     onAuthStateChanged(auth, async user => {
       if (!user) {
         loginView.classList.remove("hidden");
@@ -44,6 +40,9 @@ $("loginMessage").textContent = "Preparing secure login…";
       }
       if (!ADMIN_UIDS.includes(user.uid)) {
         await signOut(auth);
+        loginView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        loginButton.disabled = false;
         $("loginMessage").textContent = "Access denied: this Gmail is not the authorized Shreeji admin account.";
         return;
       }
@@ -54,7 +53,7 @@ $("loginMessage").textContent = "Preparing secure login…";
       showView("orders");
     });
   } catch (err) {
-    loginButton.disabled = true;
+    loginButton.disabled = false;
     $("loginMessage").textContent = "Secure login could not start: " + err.message;
   }
 })();
