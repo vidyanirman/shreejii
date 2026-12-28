@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
@@ -22,42 +22,29 @@ $("loginForm").addEventListener("submit",async e=>{
   catch(err){ $("loginMessage").textContent=err.code==="auth/invalid-credential"?"Email or password is incorrect.":err.message; }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-// Require a fresh email/password login whenever the admin page is opened or refreshed.
-// Clear any older persisted Firebase session, then keep the new sign-in in memory only.
-loginView.classList.remove("hidden");
-appView.classList.add("hidden");
-const loginButton = $("loginForm").querySelector('button[type="submit"]');
-loginButton.disabled = true;
-$("loginMessage").textContent = "Preparing secure login…";
-
-(async function initializeAdminAuth(){
-  try {
-    await setPersistence(auth, inMemoryPersistence);
-    if (auth.currentUser) await signOut(auth);
-    onAuthStateChanged(auth, async user => {
-      if (!user) {
-        loginView.classList.remove("hidden");
-        appView.classList.add("hidden");
-        loginButton.disabled = false;
-        $("loginMessage").textContent = "";
-        return;
-      }
-      if (!ADMIN_UIDS.includes(user.uid)) {
-        await signOut(auth);
-        $("loginMessage").textContent = "Access denied: this Gmail is not the authorized Shreeji admin account.";
-        return;
-      }
-      loginView.classList.add("hidden");
-      appView.classList.remove("hidden");
-      $("adminEmail").textContent = user.email || "Admin";
-      await loadDashboard();
-      showView("orders");
-    });
-  } catch (err) {
-    loginButton.disabled = true;
-    $("loginMessage").textContent = "Secure login could not start: " + err.message;
+// Keep Firebase's configured browser persistence so an authorized admin stays signed in after refresh.
+let accessDenied = false;
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    loginView.classList.remove("hidden");
+    appView.classList.add("hidden");
+    loginButton.disabled = false;
+    if (!accessDenied) $("loginMessage").textContent = "";
+    return;
   }
-})();
+  if (!ADMIN_UIDS.includes(user.uid)) {
+    accessDenied = true;
+    $("loginMessage").textContent = "Access denied: this Gmail is not the authorized Shreeji admin account.";
+    try { await signOut(auth); } catch (err) { $("loginMessage").textContent = "Access denied and sign-out failed: " + err.message; }
+    return;
+  }
+  accessDenied = false;
+  loginView.classList.add("hidden");
+  appView.classList.remove("hidden");
+  $("adminEmail").textContent = user.email || "Admin";
+  await loadDashboard();
+  showView("orders");
+});
 
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.go)));
