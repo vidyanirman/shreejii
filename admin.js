@@ -22,6 +22,7 @@ $("loginForm").addEventListener("submit",async e=>{
   catch(err){ $("loginMessage").textContent=err.code==="auth/invalid-credential"?"Email or password is incorrect.":err.message; }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
+$("logoutTopBtn").addEventListener("click",()=>signOut(auth));
 // Keep Firebase's configured browser persistence so an authorized admin stays signed in after refresh.
 const loginButton = $("loginForm").querySelector('button[type="submit"]');
 let accessDenied = false;
