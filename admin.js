@@ -83,10 +83,29 @@ function renderRecent(){
   $("recentOrders").innerHTML=rows.length?tableOrders(rows,false):'<p class="muted">No orders found yet. Connect the customer order form to Firestore to show live orders here.</p>';
 }
 function tableOrders(rows,withActions=true){
-  return '<table class="data-table"><thead><tr><th>Order</th><th>Customer & contact</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th>'+(withActions?'<th>Update</th>':'')+'</tr></thead><tbody>'+rows.map(o=>{
+  return '<table class="data-table"><thead><tr><th>Order</th><th>Customer & contact</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th>'+(withActions?'<th>Manage</th>':'')+'</tr></thead><tbody>'+rows.map(o=>{
     const itemText=Array.isArray(o.items)?o.items.map(x=>safe(x.name)+' × '+safe(x.quantity)).join('<br>'):'—';
-    return '<tr><td>#'+safe(o.orderId||o.id.slice(-6).toUpperCase())+'<br><small>'+safe(o.orderType||'')+'</small></td><td><b>'+safe(o.customerName||o.name||'Customer')+'</b><br>'+safe(o.phone||'No phone')+(o.address?'<br><small>'+safe(o.address)+'</small>':'')+'</td><td>'+itemText+'</td><td>'+money(o.total||o.totalAmount)+'</td><td>'+safe(o.paymentMethod||'—')+'<br><small>'+safe(o.paymentStatus||'')+'</small></td><td><span class="status '+statusClass(o.status)+'">'+safe(o.status||'Pending')+'</span></td><td>'+dateText(o.createdAt)+'</td>'+(withActions?'<td><select class="status-select" data-order="'+safe(o.id)+'"><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out for delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select></td>':'')+'</tr>';
+    return '<tr><td>#'+safe(o.orderId||o.id.slice(-6).toUpperCase())+'<br><small>'+safe(o.orderType||'')+'</small></td><td><b>'+safe(o.customerName||o.name||'Customer')+'</b><br>'+safe(o.phone||'No phone')+(o.address?'<br><small>'+safe(o.address)+'</small>':'')+'</td><td>'+itemText+'</td><td>'+money(o.total||o.totalAmount)+'</td><td>'+safe(o.paymentMethod||'—')+'<br><small>'+safe(o.paymentStatus||'')+'</small></td><td><span class="status '+statusClass(o.status)+'">'+safe(o.status||'Pending')+'</span></td><td>'+dateText(o.createdAt)+'</td>'+(withActions?'<td><select class="status-select" data-order="'+safe(o.id)+'"><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out for delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select><br><button type="button" class="mini-btn danger delete-order-btn" data-delete-order="'+safe(o.id)+'">Remove order</button></td>':'')+'</tr>';
   }).join('')+'</tbody></table>';
+}
+function bindOrderActions(){
+  $("ordersList").querySelectorAll(".status-select").forEach(sel=>{
+    sel.value=String(ordersCache.find(o=>o.id===sel.dataset.order)?.status||"pending").toLowerCase();
+    sel.addEventListener("change",()=>changeStatus(sel.dataset.order,sel.value));
+  });
+  $("ordersList").querySelectorAll("[data-delete-order]").forEach(btn=>btn.addEventListener("click",()=>removeOrder(btn.dataset.deleteOrder)));
+}
+async function removeOrder(id){
+  const order=ordersCache.find(o=>o.id===id);
+  const label=order?.orderId||id.slice(-6).toUpperCase();
+  if(!confirm("Permanently remove order #"+label+"? This will delete it from the admin order list and cannot be undone."))return;
+  try{
+    await deleteDoc(doc(db,"orders",id));
+    await logActivity("Order deleted",{orderId:label,customer:order?.customerName||order?.name||""});
+    message("Order #"+label+" removed successfully.");
+    await loadOrders();
+    await loadDashboard();
+  }catch(e){message("Order removal failed: "+e.message,true);}
 }
 async function loadOrders(){
   try{
@@ -94,7 +113,7 @@ async function loadOrders(){
     ordersCache=snap.docs.map(d=>({id:d.id,...d.data()}));
     renderOrdersList();
     $("ordersList").innerHTML=ordersCache.length?tableOrders(ordersCache):'<p class="muted">No orders found yet. Customer checkout must write orders to the Firestore orders collection.</p>';
-    $("ordersList").querySelectorAll(".status-select").forEach(sel=>{sel.value=String(ordersCache.find(o=>o.id===sel.dataset.order)?.status||"pending").toLowerCase();sel.addEventListener("change",()=>changeStatus(sel.dataset.order,sel.value));});
+    bindOrderActions();
     $("totalOrders").textContent=ordersCache.length;$("pendingOrders").textContent=ordersCache.filter(x=>["pending","new"].includes(String(x.status||"pending").toLowerCase())).length;
   }catch(e){$("ordersList").innerHTML='<p class="message">Unable to read orders: '+safe(e.message)+'</p>';}
 }
@@ -234,7 +253,7 @@ function renderOrdersList(){
   return (!q||hay.includes(q))&&(!st||String(o.status||"pending").toLowerCase()===st);
  });
  $("ordersList").innerHTML=filtered.length?tableOrders(filtered):'<p class="muted">No matching orders.</p>';
- $("ordersList").querySelectorAll(".status-select").forEach(sel=>{sel.value=String(ordersCache.find(o=>o.id===sel.dataset.order)?.status||"pending").toLowerCase();sel.addEventListener("change",()=>changeStatus(sel.dataset.order,sel.value));});
+ bindOrderActions();
 }
 $("orderSearch")?.addEventListener("input",renderOrdersList);
 $("orderStatusFilter")?.addEventListener("change",renderOrdersList);
