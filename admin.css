@@ -11,3 +11,6 @@
 .install-admin-btn{margin-top:10px;border:1px solid var(--line);background:#f3ecdf;color:var(--green);}
 .install-admin-btn:hover{background:#eee3cf}
 .install-admin-btn[hidden]{display:none!important}
+
+/* Always-visible sign-out action in the admin header. */
+.topbar-actions{display:flex;align-items:center;gap:10px}.logout-top{border:1px solid var(--line);background:var(--paper);color:var(--green);border-radius:10px;padding:10px 13px;font-size:11px;font-weight:800;white-space:nowrap}.logout-top:hover{background:#f0eadf}@media(max-width:480px){.topbar-actions{align-items:flex-end;flex-direction:column;gap:7px}.logout-top{padding:8px 11px}}
