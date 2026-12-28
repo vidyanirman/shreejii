@@ -23,6 +23,7 @@ $("loginForm").addEventListener("submit",async e=>{
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 // Keep Firebase's configured browser persistence so an authorized admin stays signed in after refresh.
+const loginButton = $("loginForm").querySelector('button[type="submit"]');
 let accessDenied = false;
 onAuthStateChanged(auth, async user => {
   if (!user) {
