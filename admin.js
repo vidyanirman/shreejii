@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { INITIAL_MENU } from "./menu-data.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2"];
@@ -18,7 +18,7 @@ function dateText(v){ if(!v)return "—"; const d=v.toDate?v.toDate():new Date(v
 
 $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault(); $("loginMessage").textContent="Signing in…";
-  try{ await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value); $("password").value=""; }
+  try{ await setPersistence(auth, browserLocalPersistence); await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value); $("password").value=""; }
   catch(err){ $("loginMessage").textContent=err.code==="auth/invalid-credential"?"Email or password is incorrect.":err.message; }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
