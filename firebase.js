@@ -1,7 +1,7 @@
 // Shreeji Food Corner — Firebase client configuration
 // Firebase web config is public by design. Never put service-account keys here.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { initializeAuth, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -14,6 +14,6 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-// Persist the admin session in IndexedDB, with browser local storage as fallback.
-export const auth = initializeAuth(app, { persistence: browserLocalPersistence });
+// Use Firebase's supported IndexedDB persistence with browser-local fallback.
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 export const db = getFirestore(app);
