@@ -51,6 +51,7 @@ $("loginMessage").textContent = "Preparing secure login…";
       appView.classList.remove("hidden");
       $("adminEmail").textContent = user.email || "Admin";
       await loadDashboard();
+      showView("orders");
     });
   } catch (err) {
     loginButton.disabled = true;
