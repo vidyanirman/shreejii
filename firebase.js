@@ -14,6 +14,6 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-// Use Firebase's supported IndexedDB persistence with browser-local fallback.
+// Persist the admin session in IndexedDB, with browser local storage as fallback.
 export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 export const db = getFirestore(app);
