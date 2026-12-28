@@ -3,7 +3,7 @@ import { INITIAL_MENU } from "./menu-data.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
-const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xxkWN2", "JyzOkrRzk9VeXxhVCPp5QFztsnB3"];
+const ADMIN_UIDS = ["ImFwJJEz3yXAMjqR9iQJzd4xkWN2", "JyzOkrRzk9VeXxhVCPp5QFztsnB3"];
 const $ = id => document.getElementById(id);
 const logActivity = async (action, details={}) => { try { await addDoc(collection(db,"adminActivity"), { action, details, actor: auth.currentUser?.email || "Admin", createdAt: serverTimestamp() }); } catch(e) { console.warn("Activity log unavailable:",e.message); } };
 let productsCache = [];
