@@ -11,7 +11,8 @@ self.addEventListener("fetch",event=>{
   if(request.method!=="GET")return;
   const url=new URL(request.url);
   if(url.origin!==self.location.origin)return;
-  // Never cache admin or order-management pages; always fetch them from the server.
+  // Never cache admin pages, admin assets, or order-management pages; always fetch them from the server.
+  // The admin PWA must always receive current Firebase-authenticated app files.
   if(/(^|\/)(admin(?:\.html|\.js|\.css)?|order(?:\.html)?|checkout)(\/|$)/i.test(url.pathname))return;
   if(request.mode==="navigate"){
     event.respondWith(fetch(request).then(response=>{
