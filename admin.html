@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="admin.css">
+<link rel="manifest" href="/admin-manifest.webmanifest">
 </head>
 <body>
 <div id="loginView" class="login-wrap">
@@ -20,6 +21,7 @@
     <label>Email address<input id="email" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
     <label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></label>
     <button class="primary full" type="submit">Sign in securely</button>
+    <button id="installAdminApp" class="secondary full install-admin-btn" type="button">＋ Install Admin App</button>
     <p id="loginMessage" class="message" role="status"></p>
   </form>
 </div>
@@ -106,6 +108,31 @@
     <footer>Shreeji Food Corner · Admin access protected by Firebase Authentication</footer>
   </main>
 </div>
+<script>
+(function(){
+  const installButton=document.getElementById("installAdminApp");
+  let installPrompt=null;
+  const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+  if(standalone()) installButton.hidden=true;
+  if("serviceWorker" in navigator && location.protocol==="https:"){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/",updateViaCache:"none"}).then(reg=>reg.update()).catch(error=>console.warn("Admin PWA setup unavailable:",error)));
+  }
+  window.addEventListener("beforeinstallprompt",event=>{
+    event.preventDefault();installPrompt=event;installButton.hidden=false;
+  });
+  installButton.addEventListener("click",async()=>{
+    if(standalone()){installButton.hidden=true;return;}
+    if(!installPrompt){
+      alert("Chrome menu (⋮) kholen aur \"Install app\" ya \"Add to Home screen\" chunein. Agar option na dikhe, page ko HTTPS par kholkar thodi der baad dobara check karein.");
+      return;
+    }
+    installButton.disabled=true;
+    try{await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;}
+    finally{installButton.disabled=false;}
+  });
+  window.addEventListener("appinstalled",()=>{installPrompt=null;installButton.hidden=true;});
+})();
+</script>
 <script type="module" src="admin.js"></script>
 </body>
 </html>
