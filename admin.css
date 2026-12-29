@@ -14,3 +14,6 @@
 
 /* Always-visible sign-out action in the admin header. */
 .topbar-actions{display:flex;align-items:center;gap:10px}.logout-top{border:1px solid var(--line);background:var(--paper);color:var(--green);border-radius:10px;padding:10px 13px;font-size:11px;font-weight:800;white-space:nowrap}.logout-top:hover{background:#f0eadf}@media(max-width:480px){.topbar-actions{align-items:flex-end;flex-direction:column;gap:7px}.logout-top{padding:8px 11px}}
+
+/* Native expandable order item details; works reliably on touch screens. */
+.order-items-details{min-width:105px}.order-items-details summary{display:inline-block;list-style:none;cursor:pointer;user-select:none}.order-items-details summary::-webkit-details-marker{display:none}.order-items-content{margin-top:9px;min-width:190px;max-width:420px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fffaf0;color:var(--ink);font-size:12px;line-height:1.8;white-space:normal}.order-items-details[open] summary{background:#f0eadf}
