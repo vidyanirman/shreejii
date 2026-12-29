@@ -72,11 +72,24 @@ function renderRecent(){
   $("recentOrders").innerHTML=rows.length?tableOrders(rows,false):'<p class="muted">No orders found yet. Connect the customer order form to Firestore to show live orders here.</p>';
 }
 function tableOrders(rows,withActions=true){
-  return '<table class="data-table"><thead><tr><th>Order</th><th>Customer & contact</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th>'+(withActions?'<th>Manage</th>':'')+'</tr></thead><tbody>'+rows.map(o=>{
-    const itemText=Array.isArray(o.items)?o.items.map(x=>safe(x.name)+' × '+safe(x.quantity)).join('<br>'):'—';
-    return '<tr><td>#'+safe(o.orderId||o.id.slice(-6).toUpperCase())+'<br><small>'+safe(o.orderType||'')+'</small></td><td><b>'+safe(o.customerName||o.name||'Customer')+'</b><br>'+safe(o.phone||'No phone')+(o.address?'<br><small>'+safe(o.address)+'</small>':'')+'</td><td>'+itemText+'</td><td>'+money(o.total||o.totalAmount)+'</td><td>'+safe(o.paymentMethod||'—')+'<br><small>'+safe(o.paymentStatus||'')+'</small></td><td><span class="status '+statusClass(o.status)+'">'+safe(o.status||'Pending')+'</span></td><td>'+dateText(o.createdAt)+'</td>'+(withActions?'<td><select class="status-select" data-order="'+safe(o.id)+'"><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out for delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option><option value="__delete__">Remove order</option></select></td>':'')+'</tr>';
+  const columnCount=withActions?9:8;
+  return '<table class="data-table"><thead><tr><th>Order</th><th>Customer & contact</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th>Details</th>'+(withActions?'<th>Manage</th>':'')+'</tr></thead><tbody>'+rows.map(o=>{
+    const itemText=Array.isArray(o.items)?o.items.map(x=>safe(x.name||x.title||x.productName||'Item')+' × '+safe(x.quantity??1)).join('<br>'):'—';
+    const detailItems=Array.isArray(o.items)&&o.items.length?o.items.map(x=>safe(x.name||x.title||x.productName||'Item')+' × '+safe(x.quantity??1)).join(' &nbsp;·&nbsp; '):'No item details available for this order.';
+    return '<tr><td>#'+safe(o.orderId||o.id.slice(-6).toUpperCase())+'<br><small>'+safe(o.orderType||'')+'</small></td><td><b>'+safe(o.customerName||o.name||'Customer')+'</b><br>'+safe(o.phone||'No phone')+(o.address?'<br><small>'+safe(o.address)+'</small>':'')+'</td><td>'+itemText+'</td><td>'+money(o.total||o.totalAmount)+'</td><td>'+safe(o.paymentMethod||'—')+'<br><small>'+safe(o.paymentStatus||'')+'</small></td><td><span class="status '+statusClass(o.status)+'">'+safe(o.status||'Pending')+'</span></td><td>'+dateText(o.createdAt)+'</td><td><button type="button" class="mini-btn" data-order-details="'+safe(o.id)+'" aria-expanded="false">View details</button></td>'+(withActions?'<td><select class="status-select" data-order="'+safe(o.id)+'"><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out for delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option><option value="__delete__">Remove order</option></select></td>':'')+'</tr><tr class="order-details-row hidden" data-details-row="'+safe(o.id)+'"><td colspan="'+columnCount+'"><strong>Ordered items:</strong> <span>'+detailItems+'</span></td></tr>';
   }).join('')+'</tbody></table>';
 }
+document.addEventListener("click",event=>{
+  const button=event.target.closest("[data-order-details]");
+  if(!button)return;
+  const id=button.dataset.orderDetails;
+  const row=Array.from(document.querySelectorAll("[data-details-row]")).find(el=>el.dataset.detailsRow===id);
+  if(!row)return;
+  const opening=row.classList.contains("hidden");
+  row.classList.toggle("hidden",!opening);
+  button.textContent=opening?"Hide details":"View details";
+  button.setAttribute("aria-expanded",String(opening));
+});
 function bindOrderActions(){
   $("ordersList").querySelectorAll(".status-select").forEach(sel=>{
     sel.value=String(ordersCache.find(o=>o.id===sel.dataset.order)?.status||"pending").toLowerCase();
